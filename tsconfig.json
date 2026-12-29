@@ -16,7 +16,6 @@
     "jsxImportSource": "@solidjs/web",
 
     /* Path Aliases */
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     },

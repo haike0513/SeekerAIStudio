@@ -13,13 +13,14 @@ name = "seekeraitools_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "=3.0.0-alpha.4", features = [] }
+tauri-build = { version = "=3.0.0-alpha.5", features = [] }
 
 [dependencies]
-tauri = { version = "=3.0.0-alpha.6", features = [] }
-tauri-runtime-wry = "=3.0.0-alpha.6"
+tauri = { version = "=3.0.0-alpha.7", features = [] }
+tauri-runtime-wry = "=3.0.0-alpha.7"
 tauri-plugin-opener = "3.0.0-alpha.3"
-tauri-plugin-dialog = "3.0.0-alpha.4"
+# 使用系统文件选择门户，避免 rfd 和 Tauri 链接不同版本的 GTK 3。
+tauri-plugin-dialog = { version = "3.0.0-alpha.4", default-features = false, features = ["xdg-portal"] }
 tauri-plugin-http = "3.0.0-alpha.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -36,7 +37,7 @@ uuid = { version = "1", features = ["v4"] }
 url = "2"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62.2", features = ["Media_Core", "Media_SpeechSynthesis", "Storage_Streams", "Win32_System_WinRT"] }
+windows = { version = "0.101.0", features = ["Media_Core", "Media_SpeechSynthesis", "Storage_Streams", "Win32_System_WinRT"] }
 
 [lints.clippy]
 needless_range_loop = "allow"

@@ -68,9 +68,9 @@ mod local {
             .map(|i| {
                 let voice = voices.GetAt(i)?;
                 Ok(Voice {
-                    id: voice.Id()?.to_string(),
-                    name: voice.DisplayName()?.to_string(),
-                    language: voice.Language()?.to_string(),
+                    id: String::try_from(voice.Id()?)?,
+                    name: String::try_from(voice.DisplayName()?)?,
+                    language: String::try_from(voice.Language()?)?,
                 })
             })
             .collect()
@@ -83,7 +83,7 @@ mod local {
         let engine = SpeechSynthesizer::new()?;
         for i in 0..voices.Size()? {
             let voice = voices.GetAt(i)?;
-            if voice.Id()?.to_string() != id {
+            if voice.Id()? != id {
                 continue;
             }
             engine.SetVoice(&voice)?;
