@@ -1,4 +1,4 @@
-import type { JSX } from "@solidjs/web";
+import { Dynamic, type JSX } from "@solidjs/web";
 import { splitProps } from "@/lib/solid-compat";
 /**
  * Shimmer 组件（SolidJS 版本）
@@ -20,14 +20,14 @@ export type TextShimmerProps = JSX.HTMLAttributes<HTMLElement> & {
 export const Shimmer: Component<TextShimmerProps> = (props) => {
   const duration = props.duration ?? 2;
   const spread = props.spread ?? 2;
-  const Component = props.as ?? "p";
+
   
   const dynamicSpread = createMemo(() => (props.children?.length ?? 0) * spread);
   
   const [, rest] = splitProps(props, ["class", "children", "as", "duration", "spread"]);
 
   return (
-    <Component
+    <Dynamic component={props.as ?? "p"}
       class={cn(
         "relative inline-block bg-[length:250%_100%,auto] bg-clip-text text-transparent animate-shimmer",
         "[--bg:linear-gradient(90deg,#0000_calc(50%-var(--spread)),var(--color-background),#0000_calc(50%+var(--spread)))] [background-repeat:no-repeat,padding-box]",
@@ -43,7 +43,7 @@ export const Shimmer: Component<TextShimmerProps> = (props) => {
       {...rest}
     >
       {props.children}
-    </Component>
+    </Dynamic>
   );
 };
 

@@ -3,7 +3,7 @@
  * 基于 Vercel AI SDK React 的 useCompletion API
  */
 
-import { createSignal, onCleanup, batch } from "solid-js";
+import { createSignal, onCleanup } from "solid-js";
 import type {
   CompletionRequestOptions,
   UseCompletionReturn,
@@ -30,7 +30,7 @@ export function useCompletion(
   } = options;
 
   // 状态
-  const [id, setId] = createSignal<string>(idOption || createMessageId());
+  const [id] = createSignal<string>(idOption || createMessageId());
   const [completion, setCompletion] = createSignal<string>(initialCompletion);
   const [input, setInput] = createSignal<string>(initialInput);
   const [isLoading, setIsLoading] = createSignal<boolean>(false);
@@ -170,9 +170,7 @@ export function useCompletion(
     if (!currentInput || isLoading()) return;
 
     const prompt = currentInput;
-    batch(() => {
-      setInput("");
-    });
+    setInput("");
 
     await complete(prompt);
   };

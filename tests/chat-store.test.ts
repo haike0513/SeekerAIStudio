@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { flush } from "solid-js";
+import * as chat from "../src/lib/store/chat-store.ts";
+
+test("会话与消息同步更新，删除与流式回写不会污染其他会话", () => {
+  const first = chat.createSession({ title: "人物" });
+  const second = chat.createSession({ title: "场景" });
+  const id = chat.addMessage(first, { role: "user", content: "出发" });
+  const reply = chat.addMessage(first, { role: "assistant", content: "", status: "pending" });
+  chat.addMessage(second, { role: "user", content: "森林" });
+  flush();
+  assert.equal(chat.getActiveSession()?.id, second);
+  assert.equal(chat.getSession(first)?.messageCount, 2);
+  chat.updateMessage(first, reply, { content: "下一站", status: "complete" });
+  flush();
+  assert.equal(chat.getSession(first)?.lastMessage, "下一站");
+  assert.equal(chat.getSessionMessages(first)[1].status, "complete");
+  chat.deleteMessage(first, reply);
+  chat.deleteMessage(first, reply);
+  flush();
+  assert.equal(chat.getSession(first)?.messageCount, 1);
+  assert.equal(chat.getSession(first)?.lastMessage, "出发");
+  assert.equal(chat.getActiveSessionMessages()[0].content, "森林");
+  chat.clearSessionMessages(first);
+  chat.updateMessage(first, id, { content: "已过期" });
+  chat.deleteSession(second);
+  flush();
+  assert.equal(chat.getActiveSession()?.id, first);
+  assert.equal(chat.getSessionMessages(first).length, 0);
+  assert.equal(chat.getSession(first)?.lastMessage, undefined);
+  assert.equal(chat.getSessionMessages(second).length, 0);
+  chat.deleteSession(first);
+  flush();
+  assert.equal(chat.getActiveSession(), undefined);
+});

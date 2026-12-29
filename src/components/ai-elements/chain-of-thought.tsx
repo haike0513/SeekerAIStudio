@@ -17,7 +17,6 @@ import {
   Brain,
   ChevronDown,
   Dot,
-  type LucideIcon,
 } from "lucide-solid";
 
 type ChainOfThoughtContextValue = {
@@ -76,7 +75,7 @@ export const ChainOfThought: Component<ChainOfThoughtProps> = (props) => {
   );
 };
 
-export type ChainOfThoughtHeaderProps = JSX.HTMLAttributes<HTMLButtonElement>;
+export type ChainOfThoughtHeaderProps = import("@/components/ui/collapsible").CollapsibleTriggerProps;
 
 export const ChainOfThoughtHeader: Component<ChainOfThoughtHeaderProps> = (props) => {
   const { isOpen, setIsOpen } = useChainOfThought();
@@ -171,7 +170,7 @@ export const ChainOfThoughtSearchResults: Component<ChainOfThoughtSearchResultsP
   );
 };
 
-export type ChainOfThoughtSearchResultProps = JSX.HTMLAttributes<HTMLSpanElement>;
+export type ChainOfThoughtSearchResultProps = import("@/components/ui/badge").BadgeProps;
 
 export const ChainOfThoughtSearchResult: Component<ChainOfThoughtSearchResultProps> = (props) => {
   const [, rest] = splitProps(props, ["class", "children"]);
@@ -187,7 +186,7 @@ export const ChainOfThoughtSearchResult: Component<ChainOfThoughtSearchResultPro
   );
 };
 
-export type ChainOfThoughtContentProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type ChainOfThoughtContentProps = import("@/components/ui/collapsible").CollapsibleContentProps;
 
 export const ChainOfThoughtContent: Component<ChainOfThoughtContentProps> = (props) => {
   const { isOpen } = useChainOfThought();

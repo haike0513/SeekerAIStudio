@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-export type ModelSelectorProps = JSX.HTMLAttributes<HTMLDivElement> & {
+export type ModelSelectorProps = import("@/components/ui/dialog").DialogProps & {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -35,13 +35,13 @@ export const ModelSelector: Component<ModelSelectorProps> = (props) => {
   return <Dialog {...props} />;
 };
 
-export type ModelSelectorTriggerProps = JSX.ButtonHTMLAttributes<HTMLButtonElement>;
+export type ModelSelectorTriggerProps = import("@/components/ui/dialog").DialogTriggerProps;
 
 export const ModelSelectorTrigger: Component<ModelSelectorTriggerProps> = (props) => {
   return <DialogTrigger {...props} />;
 };
 
-export type ModelSelectorContentProps = JSX.HTMLAttributes<HTMLDivElement> & {
+export type ModelSelectorContentProps = import("@/components/ui/dialog").DialogContentProps & {
   title?: JSX.Element;
 };
 
@@ -60,13 +60,13 @@ export const ModelSelectorContent: Component<ModelSelectorContentProps> = (props
   );
 };
 
-export type ModelSelectorDialogProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type ModelSelectorDialogProps = import("@/components/ui/command").CommandDialogProps;
 
 export const ModelSelectorDialog: Component<ModelSelectorDialogProps> = (props) => {
   return <CommandDialog {...props} />;
 };
 
-export type ModelSelectorInputProps = JSX.InputHTMLAttributes<HTMLInputElement>;
+export type ModelSelectorInputProps = import("@/components/ui/command").CommandInputProps;
 
 export const ModelSelectorInput: Component<ModelSelectorInputProps> = (props) => {
   const [, rest] = splitProps(props, ["class"]);
@@ -94,7 +94,7 @@ export const ModelSelectorGroup: Component<ModelSelectorGroupProps> = (props) =>
   return <CommandGroup {...props} />;
 };
 
-export type ModelSelectorItemProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type ModelSelectorItemProps = import("@/components/ui/command").CommandItemProps;
 
 export const ModelSelectorItem: Component<ModelSelectorItemProps> = (props) => {
   return <CommandItem {...props} />;
@@ -106,7 +106,7 @@ export const ModelSelectorShortcut: Component<ModelSelectorShortcutProps> = (pro
   return <CommandShortcut {...props} />;
 };
 
-export type ModelSelectorSeparatorProps = JSX.HTMLAttributes<HTMLHRElement>;
+export type ModelSelectorSeparatorProps = import("@/components/ui/command").CommandSeparatorProps;
 
 export const ModelSelectorSeparator: Component<ModelSelectorSeparatorProps> = (props) => {
   return <CommandSeparator {...props} />;

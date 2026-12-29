@@ -6,9 +6,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function cva(...args: Parameters<typeof cvaFn>) {
-  return cvaFn(...args);
-}
+export { cvaFn as cva };
 
 export function cx(...inputs: ClassValue[]) {
   return cn(...inputs);

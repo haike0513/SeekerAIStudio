@@ -14,7 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Book, ChevronDown } from "lucide-solid";
 
-export type SourcesProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type SourcesProps = import("@/components/ui/collapsible").CollapsibleProps;
 
 export const Sources: Component<SourcesProps> = (props) => {
   const [, rest] = splitProps(props, ["class"]);
@@ -27,7 +27,7 @@ export const Sources: Component<SourcesProps> = (props) => {
   );
 };
 
-export type SourcesTriggerProps = JSX.HTMLAttributes<HTMLButtonElement> & {
+export type SourcesTriggerProps = import("@/components/ui/collapsible").CollapsibleTriggerProps & {
   count: number;
 };
 
@@ -49,7 +49,7 @@ export const SourcesTrigger: Component<SourcesTriggerProps> = (props) => {
   );
 };
 
-export type SourcesContentProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type SourcesContentProps = import("@/components/ui/collapsible").CollapsibleContentProps;
 
 export const SourcesContent: Component<SourcesContentProps> = (props) => {
   const [, rest] = splitProps(props, ["class"]);

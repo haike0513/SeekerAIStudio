@@ -1,5 +1,5 @@
 import { createSignal, For, Show } from "solid-js";
-import { useChat } from "@/lib/solidjs/use-chat";
+import { useChat, type UIMessage } from "@/lib/solidjs/use-chat";
 import { LMStudioChatTransport } from "@/lib/ai/transport/lmstudio-transport";
 import { useNovelStore } from "@/features/novel/stores/novelStore";
 import { Markdown } from "@/components/Markdown";
@@ -14,7 +14,7 @@ export default function ChatPanel() {
   // Default to a model - hardcoded for now or reuse logic
   const transport = new LMStudioChatTransport("lmstudio:qwen/qwen3-vl-8b"); 
   
-  const { messages, status, sendMessage } = useChat({
+  const { messages, status, sendMessage } = useChat<UIMessage>({
     transport,
     initialMessages: [
        {
@@ -44,7 +44,7 @@ export default function ChatPanel() {
     const fullContent = `${userQuery}${context ? `\n\nReference Material:\n${context}` : ""}`;
 
     await sendMessage({
-      role: "user" as any,
+      role: "user",
       parts: [{ type: "text", text: fullContent }],
     });
   };
@@ -60,7 +60,7 @@ export default function ChatPanel() {
     <div class="flex flex-col h-full">
       {/* Messages */}
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
-        <For each={messages().filter(m => (m.role as string) !== 'system')}>
+        <For each={messages().filter(m => m.role !== 'system')}>
           {(message) => (
             <div class={`flex flex-col ${message.role === "user" ? "items-end" : "items-start"}`}>
               <div
@@ -72,8 +72,8 @@ export default function ChatPanel() {
               >
                 <For each={message.parts}>
                   {(part) => (
-                     <Show when={part.type === "text"}>
-                        <Markdown content={part.text} class="prose-sm dark:prose-invert" />
+                     <Show when={part.type === "text" ? part : undefined}>
+                        {text => <Markdown content={text().text} class="prose-sm dark:prose-invert" />}
                      </Show>
                   )}
                 </For>

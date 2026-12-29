@@ -30,7 +30,7 @@ export const Suggestions: Component<SuggestionsProps> = (props) => {
             {(suggestion) => (
               <Suggestion
                 suggestion={suggestion}
-                onClick={(s) => {
+                onClick={() => {
                   // 默认行为：可以在这里处理点击
                 }}
               />
@@ -42,7 +42,7 @@ export const Suggestions: Component<SuggestionsProps> = (props) => {
   );
 };
 
-export type SuggestionProps = Omit<JSX.ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & {
+export type SuggestionProps = Omit<import("@/components/ui/button").ButtonProps, "onClick"> & {
   suggestion: string;
   onClick?: (suggestion: string) => void;
 };

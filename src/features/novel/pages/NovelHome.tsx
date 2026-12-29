@@ -6,6 +6,11 @@
 
 import { Component, Show, For, createSignal } from "solid-js";
 import { useNavigate } from "@solidjs/router";
+import MediaLibrary from "@/components/MediaLibrary";
+import {newProject} from "@/lib/creative";
+import {creativeStore} from "@/lib/store/creative-store";
+import {toastStore} from "@/lib/toast";
+import {useI18n} from "@/lib/i18n";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,8 +19,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -35,6 +38,7 @@ import {
   getAllProjects,
   getProjectProgress,
   type NovelGenre,
+  type NovelProject,
 } from "../stores/enhanced-novel-store";
 
 // 类型标签配置
@@ -63,6 +67,33 @@ const STATUS_LABELS = {
 
 const NovelHome: Component = () => {
   const navigate = useNavigate();
+  const {t}=useI18n();
+  async function copyBook(source:NovelProject){
+    try{
+      await creativeStore.load();
+      const book=newProject("ebook",source.metadata.title);
+      book.author=source.metadata.author;
+      book.publication = {
+        language: source.metadata.language ?? "zh-CN", style: "classic", cover: "auto",
+        subtitle: source.metadata.subtitle ?? "", description: source.metadata.description ?? "",
+      };
+      book.references = source.characters.map(c => ({
+        kind: "character", name: c.name, active: false,
+        notes: [c.appearance, c.background, c.motivation, c.personality].filter(Boolean).join("\n"),
+      }));
+      if (source.worldSetting?.overview) book.references.push({
+        kind: "place", name: book.name, notes: source.worldSetting.overview, active: false,
+      });
+      book.drafts[0]=[source.metadata.description,...Object.values(source.idea)].filter(Boolean).join("\n");
+      book.drafts[1]=[source.worldSetting?.overview,...source.characters.map(c=>[c.name,c.appearance,c.background,c.motivation,c.personality].filter(Boolean).join("\n"))].filter(Boolean).join("\n\n");
+      book.drafts[2]=[...source.outline].sort((a,b)=>a.order-b.order).map(c=>c.title+"\n"+c.summary).join("\n\n");
+      book.drafts[3]=[...source.chapters].sort((a,b)=>a.order-b.order).map(c=>"# "+c.title+"\n"+c.content).join("\n\n");
+      book.step=3;
+      if(!await creativeStore.save(book))throw Error();
+      sessionStorage.setItem("creative-id",book.id);
+      navigate("/projects");
+    }catch{toastStore.error(t("projects.failed"));}
+  }
   const [isCreating, setIsCreating] = createSignal(false);
   const [newTitle, setNewTitle] = createSignal("");
   const [newGenre, setNewGenre] = createSignal<NovelGenre>("fantasy");
@@ -117,12 +148,12 @@ const NovelHome: Component = () => {
             新建项目
           </DialogTrigger>
           <DialogContent>
-            <DialogHeader>
+            <div class="flex flex-col gap-2">
               <DialogTitle>新建小说项目</DialogTitle>
               <DialogDescription>
                 开始你的创作之旅
               </DialogDescription>
-            </DialogHeader>
+            </div>
             <div class="space-y-4 py-4">
               <div>
                 <label class="text-sm font-medium mb-1 block">小说标题</label>
@@ -150,7 +181,7 @@ const NovelHome: Component = () => {
                 </select>
               </div>
             </div>
-            <DialogFooter>
+            <div class="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => setIsCreating(false)}>
                 取消
               </Button>
@@ -158,7 +189,7 @@ const NovelHome: Component = () => {
                 <Sparkles class="w-4 h-4 mr-2" />
                 开始创作
               </Button>
-            </DialogFooter>
+            </div>
           </DialogContent>
         </Dialog>
       </div>
@@ -253,11 +284,12 @@ const NovelHome: Component = () => {
                       </div>
                     </Show>
                   </CardContent>
-                  <CardFooter class="pt-0">
+                  <CardFooter class="flex-wrap justify-between gap-2 pt-0">
                     <div class="flex items-center gap-1 text-xs text-muted-foreground">
                       <Calendar class="w-3 h-3" />
                       <span>更新于 {formatDate(project.metadata.updatedAt)}</span>
                     </div>
+                    <Button size="sm" variant="outline" onClick={e=>{e.stopPropagation();void copyBook(project);}}>{t("library.publish")}</Button>
                   </CardFooter>
                 </Card>
               );
@@ -266,6 +298,7 @@ const NovelHome: Component = () => {
         </div>
       </Show>
 
+      <MediaLibrary kinds={["novel","ebook"]}/>
       {/* 功能介绍 */}
       <div class="mt-12">
         <h2 class="text-xl font-semibold mb-4">创作流程</h2>

@@ -68,6 +68,9 @@ importers:
       cmdk-solid:
         specifier: 2.0.0-rc.0
         version: 2.0.0-rc.0(@kobalte/core@2.1.2(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6))(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)
+      embla-carousel:
+        specifier: 8.6.0
+        version: 8.6.0
       jszip:
         specifier: ^3.10.2
         version: 3.10.2
@@ -815,6 +818,9 @@ packages:
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
+
+  embla-carousel@8.6.0:
+    resolution: {integrity: sha512-SjWyZBHJPbqxHOzckOfo8lHisEaJWmwd23XppYFYVh10bU66/Pn5tkVkbkCMZVdbUE5eTCI2nD8OyIP4Z+uwkA==}
 
   enhanced-resolve@5.27.3:
     resolution: {integrity: sha512-2NjfiEb9rnQdwYRribMsOKy+XV7pCs4tMw3Irqmdfw6re4dHxGdTkrbdXH54kdkOy2SOPN191ORPDpWN4K9zQQ==}
@@ -1825,6 +1831,8 @@ snapshots:
   csstype@3.2.3: {}
 
   detect-libc@2.1.2: {}
+
+  embla-carousel@8.6.0: {}
 
   enhanced-resolve@5.27.3:
     dependencies:

@@ -21,8 +21,12 @@ import {
   Sun,
   Moon,
   Home,
+  Folders,
+  Gamepad2,
+  BookOpen,
 } from "lucide-solid";
 import { cn } from "@/lib/utils";
+import StudioIcon from "@/components/StudioIcon";
 import { useI18n } from "@/lib/i18n";
 import { useFeatures, type FeatureId } from "@/lib/features";
 import { useTheme } from "@/lib/theme";
@@ -32,7 +36,7 @@ import { toolStore } from "@/lib/tools";
 import { useSessions } from "@/lib/solidjs/use-sessions";
 
 interface SidebarItem {
-  id: FeatureId | "home" | "studio";
+  id: FeatureId | "home" | "studio" | "projects";
   href: string;
   icon: any;
   label: string;
@@ -74,6 +78,7 @@ export default function Sidebar(props: SidebarProps) {
       title: "工作台",
       items: [
         { id: "home", href: "/", icon: Home, label: "创作首页" },
+        { id: "projects", href: "/projects", icon: Folders, label: t("projects.title") },
         { id: "chat", href: "/chat", icon: MessageSquare, label: t("app.sidebar.chat") },
         {
           id: "studio",
@@ -92,6 +97,8 @@ export default function Sidebar(props: SidebarProps) {
         { id: "comic", href: "/comic", icon: Palette, label: t("app.sidebar.comic") },
         { id: "audio", href: "/audio", icon: Music, label: t("app.sidebar.audio") },
         { id: "video", href: "/video", icon: Film, label: t("app.sidebar.video") },
+        { id: "game", href: "/game", icon: Gamepad2, label: t("projects.game") },
+        { id: "ebook", href: "/ebook", icon: BookOpen, label: t("projects.ebook") },
       ],
     },
     {
@@ -114,7 +121,7 @@ export default function Sidebar(props: SidebarProps) {
       .map((g) => ({
         ...g,
         items: g.items.filter(
-          (item) => item.id === "home" || item.id === "studio" || isFeatureEnabled(item.id)
+          (item) => item.id === "home" || item.id === "studio" || item.id === "projects" || isFeatureEnabled(item.id)
         ),
       }))
       .filter((g) => g.items.length > 0)
@@ -154,7 +161,7 @@ export default function Sidebar(props: SidebarProps) {
         class={cn(
           "relative transition-all duration-300 ease-in-out border-border",
           props.mode === "minimized"
-            ? "w-12 h-12 rounded-full shadow-2xl border bg-gradient-to-br from-primary to-violet-600 text-primary-foreground flex items-center justify-center overflow-hidden cursor-pointer hover:scale-105"
+            ? "size-12 cursor-pointer drop-shadow-lg hover:scale-105"
             : props.mode === "collapsed"
             ? "w-16 shadow-xl border studio-glass rounded-2xl overflow-hidden"
             : "w-64 h-screen border-r bg-card/95 backdrop-blur-md",
@@ -182,7 +189,7 @@ export default function Sidebar(props: SidebarProps) {
           when={props.mode !== "minimized"}
           fallback={
             <div class="flex items-center justify-center w-full h-full" title="展开导航">
-              <Sparkles class="h-5 w-5" />
+              <StudioIcon class="size-12" />
             </div>
           }
         >
@@ -199,9 +206,7 @@ export default function Sidebar(props: SidebarProps) {
                 class="flex items-center gap-2.5 min-w-0 group"
                 title="Seeker AI Studio"
               >
-                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet-500 text-primary-foreground shadow-sm shadow-primary/25 transition-transform group-hover:scale-105">
-                  <Sparkles class="h-4 w-4" />
-                </div>
+                <StudioIcon class="transition-transform group-hover:scale-105" />
                 <Show when={props.mode === "expanded"}>
                   <div class="min-w-0">
                     <div class="text-sm font-bold tracking-tight truncate">Seeker Studio</div>
@@ -400,9 +405,7 @@ export default function Sidebar(props: SidebarProps) {
           >
             <div class="flex items-center justify-between pb-3 border-b">
               <div class="flex items-center gap-2">
-                <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet-500 text-primary-foreground">
-                  <Sparkles class="h-4 w-4" />
-                </div>
+                <StudioIcon />
                 <span class="font-bold">Seeker Studio</span>
               </div>
               <Button variant="ghost" size="icon" onClick={() => setIsMobileOpen(false)}>

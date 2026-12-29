@@ -1,8 +1,8 @@
 import { splitProps } from "@/lib/solid-compat";
-import type { ComponentProps, ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 import { createContext, useContext } from "solid-js";
 import { ToggleGroup as ToggleGroupPrimitive } from "@kobalte/core/toggle-group"
-import type { VariantProps } from "cva"
+import type { VariantProps } from "@/lib/cva"
 
 import { cx } from "@/lib/cva"
 

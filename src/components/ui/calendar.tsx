@@ -1,7 +1,8 @@
 import { splitProps } from "@/lib/solid-compat";
-﻿import type { ComponentProps, ValidComponent } from "solid-js";
-import { Match, Switch } from "solid-js";
-import CalendarPrimitive from "@corvu/calendar"
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
+import { Dynamic } from "@solidjs/web"
+import { Match, Switch, createContext, createSignal, useContext } from "solid-js";
+import { Calendar as CalendarPrimitive } from "@kobalte/core/calendar"
 
 import { cx } from "@/lib/cva"
 
@@ -9,22 +10,57 @@ import { buttonVariants } from "./button"
 
 export type CalendarProps = ComponentProps<typeof CalendarPrimitive>
 
+const YearNavigation = createContext<(offset: number) => void>()
+
 export const Calendar = (props: CalendarProps) => {
-  return <CalendarPrimitive data-slot="calendar" {...props} />
+  const value = props.value ?? props.defaultValue
+  const selected = value instanceof Date ? value : Array.isArray(value) ? value[0] : value?.start
+  const [focused, setFocused] = createSignal(props.defaultFocusedValue ?? selected ?? new Date())
+  const focus = (date: Date) => {
+    setFocused(date)
+    props.onFocusChange?.(date)
+  }
+  const moveYear = (offset: number) => {
+    const date = new Date(props.focusedValue ?? focused())
+    const month = date.getMonth()
+    date.setFullYear(date.getFullYear() + offset)
+    // 闰日跳到平年时保留二月，避免顺延到三月。
+    if (date.getMonth() !== month) date.setDate(0)
+    if (props.minValue && date < props.minValue) return focus(props.minValue)
+    if (props.maxValue && date > props.maxValue) return focus(props.maxValue)
+    focus(date)
+  }
+  return (
+    <YearNavigation value={moveYear}>
+      <CalendarPrimitive data-slot="calendar" {...props}
+        focusedValue={props.focusedValue ?? focused()} onFocusChange={focus} />
+    </YearNavigation>
+  )
 }
 
 export type CalendarNavProps<T extends ValidComponent = "button"> =
-  ComponentProps<typeof CalendarPrimitive.Nav<T>>
+  ComponentProps<typeof CalendarPrimitive.PrevTrigger<T>> & {action: "prev-month" | "next-month" | "prev-year" | "next-year"}
 
 export const CalendarNav = <T extends ValidComponent = "button">(
   props: CalendarNavProps<T>,
 ) => {
-  const [, rest] = splitProps(props as CalendarNavProps, ["action", "class"])
+  const [local, rest] = splitProps(props as CalendarNavProps, ["action", "class", "onClick"])
 
+  const moveYear = useContext(YearNavigation)
+  const previous = () => props.action.startsWith("prev")
+  const Trigger = () => props.action.endsWith("year")
+    ? "button" as const
+    : previous() ? CalendarPrimitive.PrevTrigger : CalendarPrimitive.NextTrigger
   return (
-    <CalendarPrimitive.Nav
+    <Dynamic component={Trigger()}
       data-slot="calendar-nav"
-      action={props.action}
+      type="button"
+      onClick={(event: MouseEvent & { currentTarget: HTMLButtonElement; target: Element }) => {
+        const handler = local.onClick
+        if (typeof handler === "function") handler(event)
+        else if (handler) handler[0](handler[1], event)
+        if (!event.defaultPrevented && props.action.endsWith("year")) moveYear?.(previous() ? -1 : 1)
+      }}
       class={buttonVariants({
         variant: "outline",
         class: [
@@ -72,12 +108,12 @@ export const CalendarNav = <T extends ValidComponent = "button">(
           </svg>
         </Match>
       </Switch>
-    </CalendarPrimitive.Nav>
+    </Dynamic>
   )
 }
 
 export type CalendarLabelProps<T extends ValidComponent = "h2"> =
-  ComponentProps<typeof CalendarPrimitive.Label<T>>
+  ComponentProps<typeof CalendarPrimitive.Heading<T>>
 
 export const CalendarLabel = <T extends ValidComponent = "h2">(
   props: CalendarLabelProps<T>,
@@ -85,7 +121,7 @@ export const CalendarLabel = <T extends ValidComponent = "h2">(
   const [, rest] = splitProps(props as CalendarLabelProps, ["class"])
 
   return (
-    <CalendarPrimitive.Label
+    <CalendarPrimitive.Heading
       data-slot="calendar-label"
       class={cx("text-sm font-medium", props.class)}
       {...rest}
@@ -94,16 +130,16 @@ export const CalendarLabel = <T extends ValidComponent = "h2">(
 }
 
 export type CalendarTableProps<T extends ValidComponent = "table"> =
-  ComponentProps<typeof CalendarPrimitive.Table<T>>
+  ComponentProps<typeof CalendarPrimitive.Grid<T>>
 
 export const CalendarTable = <T extends ValidComponent = "table">(
   props: CalendarTableProps<T>,
 ) => {
-  return <CalendarPrimitive.Table data-slot="calendar-table" {...props} />
+  return <CalendarPrimitive.Grid data-slot="calendar-table" {...props} />
 }
 
 export type CalendarHeadCellProps<T extends ValidComponent = "th"> =
-  ComponentProps<typeof CalendarPrimitive.HeadCell<T>>
+  ComponentProps<typeof CalendarPrimitive.GridHeaderCell<T>>
 
 export const CalendarHeadCell = <T extends ValidComponent = "th">(
   props: CalendarHeadCellProps<T>,
@@ -111,7 +147,7 @@ export const CalendarHeadCell = <T extends ValidComponent = "th">(
   const [, rest] = splitProps(props as CalendarHeadCellProps, ["class"])
 
   return (
-    <CalendarPrimitive.HeadCell
+    <CalendarPrimitive.GridHeaderCell
       data-slot="calendar-head-cell"
       class={cx(
         "text-muted-foreground w-8 rounded-md text-[0.8rem] font-normal",
@@ -123,7 +159,7 @@ export const CalendarHeadCell = <T extends ValidComponent = "th">(
 }
 
 export type CalendarCellProps<T extends ValidComponent = "td"> = ComponentProps<
-  typeof CalendarPrimitive.Cell<T>
+  typeof CalendarPrimitive.GridBodyCell<T>
 >
 
 export const CalendarCell = <T extends ValidComponent = "td">(
@@ -132,7 +168,7 @@ export const CalendarCell = <T extends ValidComponent = "td">(
   const [, rest] = splitProps(props as CalendarCellProps, ["class"])
 
   return (
-    <CalendarPrimitive.Cell
+    <CalendarPrimitive.GridBodyCell
       data-slot="calendar-cell"
       class={cx(
         "has-[[data-in-range]]:bg-accent relative p-0 text-center text-sm focus-within:relative focus-within:z-20 has-[[data-disabled][data-selected]]:opacity-50 has-[[data-in-range]]:first:rounded-l-md has-[[data-in-range]]:last:rounded-r-md has-[[data-range-end]]:rounded-r-md has-[[data-range-start]]:rounded-l-md",
@@ -144,7 +180,7 @@ export const CalendarCell = <T extends ValidComponent = "td">(
 }
 
 export type CalendarCellTriggerProps<T extends ValidComponent = "button"> =
-  ComponentProps<typeof CalendarPrimitive.CellTrigger<T>>
+  ComponentProps<typeof CalendarPrimitive.GridBodyCellTrigger<T>>
 
 export const CalendarCellTrigger = <T extends ValidComponent = "button">(
   props: CalendarCellTriggerProps<T>,
@@ -152,7 +188,7 @@ export const CalendarCellTrigger = <T extends ValidComponent = "button">(
   const [, rest] = splitProps(props as CalendarCellTriggerProps, ["class"])
 
   return (
-    <CalendarPrimitive.CellTrigger
+    <CalendarPrimitive.GridBodyCellTrigger
       data-slot="calendar-cell-trigger"
       class={buttonVariants({
         variant: "ghost",

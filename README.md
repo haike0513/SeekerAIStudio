@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![Logo](./public/logo.png)
+![Seeker AI Studio](./public/icon.png)
 
 **下一代 AI 创作工作站**
 

@@ -1,5 +1,6 @@
 import { mergeProps, splitProps } from "@/lib/solid-compat";
-import type { ComponentProps, ValidComponent, VoidProps } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
+import type { VoidProps } from "solid-js";
 
 import { Select as SelectPrimitive } from "@kobalte/core/select"
 
@@ -51,13 +52,13 @@ export type SelectTriggerProps<T extends ValidComponent = "button"> =
 export const SelectTrigger = <T extends ValidComponent = "button">(
   props: SelectTriggerProps<T>,
 ) => {
-  const merge = mergeProps({ size: "default" } as SelectTriggerProps, props)
+  const merge = mergeProps({ size: "default" } as SelectTriggerProps, props as SelectTriggerProps)
   const [, rest] = splitProps(merge, ["class", "size", "children"])
 
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
-      data-size={props.size}
+      data-size={merge.size}
       class={cx(
         "border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 data-[invalid]:ring-destructive/20 dark:data-[invalid]:ring-destructive/40 data-[invalid]:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         props.class,

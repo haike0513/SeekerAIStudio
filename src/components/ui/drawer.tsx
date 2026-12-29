@@ -1,8 +1,7 @@
 import { mergeProps, splitProps } from "@/lib/solid-compat";
-﻿import type { ComponentProps, ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 import { Show } from "solid-js";
-import type { DynamicProps } from "@corvu/drawer"
-import DrawerPrimitive from "@corvu/drawer"
+import { Drawer as DrawerPrimitive } from "@kobalte/core/drawer"
 
 import { cx } from "@/lib/cva"
 
@@ -24,12 +23,12 @@ export const DrawerTrigger = <T extends ValidComponent = "button">(
 }
 
 export type DrawerCloseProps<T extends ValidComponent = "button"> =
-  ComponentProps<typeof DrawerPrimitive.Close<T>>
+  ComponentProps<typeof DrawerPrimitive.CloseButton<T>>
 
 export const DrawerClose = <T extends ValidComponent = "button">(
   props: DrawerCloseProps<T>,
 ) => {
-  return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />
+  return <DrawerPrimitive.CloseButton data-slot="drawer-close" {...props} />
 }
 
 export type DrawerContentProps<T extends ValidComponent = "div"> =
@@ -55,9 +54,6 @@ export const DrawerContent = <T extends ValidComponent = "div">(
       <DrawerPrimitive.Overlay
         data-slot="drawer-overlay"
         class="fixed inset-0 z-50 bg-black/50 data-[transitioning]:transition-colors data-[transitioning]:duration-500 data-[transitioning]:ease-[cubic-bezier(0.32,0.72,0,1)]"
-        style={{
-          "background-color": `rgb(0 0 0 / ${0.5 * context.openPercentage()}`,
-        }}
       />
       <DrawerPrimitive.Content
         data-slot="drawer-content"
@@ -83,7 +79,7 @@ export const DrawerContent = <T extends ValidComponent = "div">(
         )}
         {...rest}
       >
-        <Show when={props.withHandle}>
+        <Show when={merge.withHandle}>
           <div
             class={cx(
               "bg-muted shrink-0 self-center rounded-full",
@@ -98,16 +94,16 @@ export const DrawerContent = <T extends ValidComponent = "div">(
 }
 
 export type DrawerLabelProps<T extends ValidComponent = "h2"> = ComponentProps<
-  typeof DrawerPrimitive.Label<T>
+  typeof DrawerPrimitive.Title<T>
 >
 
 export const DrawerLabel = <T extends ValidComponent = "h2">(
-  props: DynamicProps<T, DrawerLabelProps<T>>,
+  props: DrawerLabelProps<T>,
 ) => {
   const [, rest] = splitProps(props as DrawerLabelProps, ["class"])
 
   return (
-    <DrawerPrimitive.Label
+    <DrawerPrimitive.Title
       data-slot="drawer-label"
       class={cx("text-foreground font-semibold", props.class)}
       {...rest}
@@ -119,7 +115,7 @@ export type DrawerDescriptionProps<T extends ValidComponent = "p"> =
   ComponentProps<typeof DrawerPrimitive.Description<T>>
 
 export const DrawerDescription = <T extends ValidComponent = "p">(
-  props: DynamicProps<T, DrawerDescriptionProps<T>>,
+  props: DrawerDescriptionProps<T>,
 ) => {
   const [, rest] = splitProps(props as DrawerDescriptionProps, ["class"])
 

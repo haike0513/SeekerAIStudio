@@ -35,6 +35,9 @@ base64 = "0.23.1"
 uuid = { version = "1", features = ["v4"] }
 url = "2"
 
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = ["Media_Core", "Media_SpeechSynthesis", "Storage_Streams", "Win32_System_WinRT"] }
+
 [lints.clippy]
 needless_range_loop = "allow"
 single_range_in_vec_init = "allow"

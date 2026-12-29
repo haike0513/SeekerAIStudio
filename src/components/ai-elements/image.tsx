@@ -1,4 +1,3 @@
-import type { JSX } from "@solidjs/web";
 import { splitProps } from "@/lib/solid-compat";
 /**
  * Image 组件（SolidJS 版本）

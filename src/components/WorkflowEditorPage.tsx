@@ -539,7 +539,7 @@ export const WorkflowEditorPage: Component = () => {
 
     if (!type || !instance) return;
 
-    const position = instance.project({
+    const position = instance.screenToFlowPosition({
       x: event.clientX,
       y: event.clientY,
     });
@@ -712,12 +712,7 @@ export const WorkflowEditorPage: Component = () => {
           onDrop={onDrop}
           onNodeClick={onNodeClick}
           onPaneClick={onPaneClick}
-          nodesDraggable={!isLocked()}
-          nodesConnectable={!isLocked()}
-          elementsSelectable={!isLocked()}
-          panOnDrag={!isLocked()}
-          zoomOnScroll={!isLocked()}
-          panOnScroll={!isLocked()}
+          locked={isLocked()}
           nodeTypes={{
             agent: AgentNode,
             task: TaskNode,
@@ -732,7 +727,7 @@ export const WorkflowEditorPage: Component = () => {
           }}
           fitView
         >
-          <Controls position="bottom-left" />
+          <Controls onFitView={() => flowInstance()?.fitView()} onZoomIn={() => flowInstance()?.zoomIn()} onZoomOut={() => flowInstance()?.zoomOut()} />
           
           {/* Execution Output Panel */}
           <Show when={showOutputPanel()}>
@@ -1186,7 +1181,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="Agent Node"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "agent")}
               >
                 <svg
@@ -1212,7 +1207,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="Task Node"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "task")}
               >
                 <svg
@@ -1238,7 +1233,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="Tool Node"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "tool")}
               >
                 <svg
@@ -1259,7 +1254,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="Trigger Node"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "trigger")}
               >
                 <svg
@@ -1284,7 +1279,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="Script Node"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "script")}
               >
                   <Code class="h-4 w-4" />
@@ -1294,7 +1289,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="Condition Node"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "condition")}
               >
                   <GitBranch class="h-4 w-4" />
@@ -1304,7 +1299,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="Request Node"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "request")}
               >
                   <Globe class="h-4 w-4" />
@@ -1316,7 +1311,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="Delay Node"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "delay")}
               >
                   <Clock class="h-4 w-4" />
@@ -1326,7 +1321,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="Human Input"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "input")}
               >
                   <Keyboard class="h-4 w-4" />
@@ -1336,7 +1331,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="AI Drawing"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "image-gen")}
               >
                   <ImageIcon class="h-4 w-4" />
@@ -1346,7 +1341,7 @@ export const WorkflowEditorPage: Component = () => {
               <div
                 class="p-2 rounded-lg hover:bg-gray-100 text-gray-700 cursor-grab active:cursor-grabbing relative group transition-colors"
                 title="Final Output"
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => onDragStart(e, "output")}
               >
                   <CheckCircle class="h-4 w-4" />

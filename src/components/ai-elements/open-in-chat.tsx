@@ -85,7 +85,7 @@ const providers: Record<string, Provider> = {
   },
 };
 
-export type OpenInChatProps = JSX.HTMLAttributes<HTMLDivElement> & {
+export type OpenInChatProps = import("@/components/ui/dropdown-menu").DropdownMenuProps & {
   text: string;
   providers?: string[];
 };
@@ -103,7 +103,7 @@ export const OpenInChat: Component<OpenInChatProps> = (props) => {
     }));
   };
 
-  const [, rest] = splitProps(props, ["class", "text", "providers", "children"]);
+  const [, rest] = splitProps(props, ["text", "providers", "children"]);
 
   return (
     <DropdownMenu {...rest}>

@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
+    "test:creative": "node --test tests/*.test.ts",
     "serve": "vite preview",
     "tauri": "tauri"
   },
@@ -33,6 +34,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk-solid": "2.0.0-rc.0",
+    "embla-carousel": "8.6.0",
     "jszip": "^3.10.2",
     "lucide-solid": "^1.96.0",
     "marked": "^18.4.4",

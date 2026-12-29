@@ -1,12 +1,11 @@
 import { splitProps } from "@/lib/solid-compat";
-import { type ComponentProps, type ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 import { ToggleButton as ToggleButtonPrimitive } from "@kobalte/core/toggle-button"
-import type { VariantProps } from "cva"
+import type { VariantProps } from "@/lib/cva"
 
 import { cva } from "@/lib/cva"
 
-export const toggleButtonVariants = cva({
-  base: "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium hover:bg-muted hover:text-muted-foreground disabled:pointer-events-none disabled:opacity-50 data-[pressed]:bg-accent data-[pressed]:text-accent-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] outline-none transition-[color,background-color,box-shadow] whitespace-nowrap",
+export const toggleButtonVariants = cva("inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium hover:bg-muted hover:text-muted-foreground disabled:pointer-events-none disabled:opacity-50 data-[pressed]:bg-accent data-[pressed]:text-accent-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] outline-none transition-[color,background-color,box-shadow] whitespace-nowrap", {
   variants: {
     variant: {
       default: "bg-transparent",

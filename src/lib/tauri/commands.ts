@@ -5,6 +5,41 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
+import type { MediaDraft } from "@/lib/media-jobs";
+
+/** 枚举设备语音，不请求第三方服务。 */
+export function projectVoices() {
+  return invoke<import("@/lib/dubbing").SystemVoice[]>("project_voices");
+}
+
+/** 读取本地合成的 WAV 文件字节。 */
+export function speakProjectLine(text: string, voice: string, rate: number) {
+  return invoke<ArrayBuffer>("speak_project_line", { text, voice, rate });
+}
+
+/** 提交单个批量绘图工作流，按条目顺序返回输出节点。 */
+export function generateProjectPictures(request: {
+  baseUrl: string;
+  dryRun: boolean;
+  width: number;
+  height: number;
+  references: string[];
+  items: Array<{prompt: string; seed: number; images: number[]}>;
+}) {
+  return invoke<{id: string | null; nodes: string[]}>("generate_project_pictures", {request});
+}
+
+type MediaInput = MediaDraft & {baseUrl:string; dryRun:boolean; firstPng?:string; lastPng?:string; referencePngs?:string[]};
+
+/** 一次提交多个动态分镜，每个保存节点对应一个输入镜头。 */
+export function generateProjectShots(requests: MediaInput[]) {
+  return invoke<{id:string|null; nodes:string[]}>("generate_project_shots",{requests});
+}
+
+/** 预检时不入队，正式提交后返回 ComfyUI 任务 ID。 */
+export function generateProjectMedia(request: MediaInput) {
+  return invoke<string | null>("generate_project_media",{ request });
+}
 
 /** 判断当前是否运行在 Tauri 桌面环境中 */
 export function isTauriRuntime(): boolean {

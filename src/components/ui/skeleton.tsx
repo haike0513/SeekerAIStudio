@@ -1,5 +1,5 @@
 import { mergeProps, splitProps } from "@/lib/solid-compat";
-import type { ComponentProps, ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 
 import { Root as SkeletonPrimitive } from "@kobalte/core/skeleton";
 
@@ -16,7 +16,7 @@ export const Skeleton = <T extends ValidComponent = "div">(
     {
       radius: 8,
     } as SkeletonProps,
-    props,
+    props as SkeletonProps,
   );
   const [, rest] = splitProps(merge, ["class"]);
 

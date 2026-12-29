@@ -11,7 +11,6 @@ import type { Message } from "./types";
 export function parseSSEData(data: string): Record<string, unknown> | null {
   try {
     const lines = data.split("\n");
-    const result: Record<string, unknown> = {};
 
     for (const line of lines) {
       const colonIndex = line.indexOf(":");

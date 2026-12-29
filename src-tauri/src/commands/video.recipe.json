@@ -1,0 +1,85 @@
+{
+  "recipe": "seeker-video",
+  "params": {
+    "model": {
+      "type": "string"
+    },
+    "encoder": {
+      "type": "string"
+    },
+    "videoVae": {
+      "type": "string"
+    },
+    "audioVae": {
+      "type": "string"
+    },
+    "prompt": {
+      "type": "string"
+    },
+    "frames": {
+      "type": "int"
+    },
+    "width": {
+      "type": "int"
+    },
+    "height": {
+      "type": "int"
+    },
+    "seed": {
+      "type": "int"
+    },
+    "fps": {
+      "type": "float"
+    }
+  },
+  "ops": [
+    {"op":"add_node","class_type":"UNETLoader","as":"unet"},
+    {"op":"add_node","class_type":"CLIPLoader","as":"clip"},
+    {"op":"add_node","class_type":"VAELoader","as":"vae"},
+    {"op":"add_node","class_type":"VAELoader","as":"sound"},
+    {"op":"add_node","class_type":"MiniMaxH3ImageToVideo","as":"scene"},
+    {"op":"add_node","class_type":"RandomNoise","as":"noise"},
+    {"op":"add_node","class_type":"BasicScheduler","as":"scheduler"},
+    {"op":"add_node","class_type":"KSamplerSelect","as":"sampler"},
+    {"op":"add_node","class_type":"BasicGuider","as":"guide"},
+    {"op":"add_node","class_type":"SamplerCustomAdvanced","as":"sample"},
+    {"op":"add_node","class_type":"VAEDecode","as":"image"},
+    {"op":"add_node","class_type":"VAEDecodeAudio","as":"audio"},
+    {"op":"add_node","class_type":"CreateVideo","as":"video"},
+    {"op":"add_node","class_type":"SaveVideo","as":"save"},
+    {"op":"set_widget","node":"unet","widget":"unet_name","value":"${model}"},
+    {"op":"set_widget","node":"clip","widget":"clip_name","value":"${encoder}"},
+    {"op":"set_widget","node":"clip","widget":"type","value":"minimax"},
+    {"op":"set_widget","node":"vae","widget":"vae_name","value":"${videoVae}"},
+    {"op":"set_widget","node":"sound","widget":"vae_name","value":"${audioVae}"},
+    {"op":"set_widget","node":"scene","widget":"prompt","value":"${prompt}"},
+    {"op":"set_widget","node":"scene","widget":"length","value":"${frames}"},
+    {"op":"set_widget","node":"scene","widget":"width","value":"${width}"},
+    {"op":"set_widget","node":"scene","widget":"height","value":"${height}"},
+    {"op":"set_widget","node":"noise","widget":"noise_seed","value":"${seed}"},
+    {"op":"set_widget","node":"scheduler","widget":"steps","value":20},
+    {"op":"set_widget","node":"scheduler","widget":"scheduler","value":"simple"},
+    {"op":"set_widget","node":"scheduler","widget":"denoise","value":1},
+    {"op":"set_widget","node":"sampler","widget":"sampler_name","value":"res_multistep"},
+    {"op":"set_widget","node":"video","widget":"fps","value":"${fps}"},
+    {"op":"set_widget","node":"save","widget":"filename_prefix","value":"video/Seeker"},
+    {"op":"set_widget","node":"save","widget":"format","value":"auto"},
+    {"op":"connect","from":"clip.0","to":"scene.clip"},
+    {"op":"connect","from":"vae.0","to":"scene.vae"},
+    {"op":"connect","from":"unet.0","to":"scheduler.model"},
+    {"op":"connect","from":"unet.0","to":"guide.model"},
+    {"op":"connect","from":"scene.0","to":"guide.conditioning"},
+    {"op":"connect","from":"noise.0","to":"sample.noise"},
+    {"op":"connect","from":"guide.0","to":"sample.guider"},
+    {"op":"connect","from":"sampler.0","to":"sample.sampler"},
+    {"op":"connect","from":"scheduler.0","to":"sample.sigmas"},
+    {"op":"connect","from":"scene.1","to":"sample.latent_image"},
+    {"op":"connect","from":"sample.0","to":"image.samples"},
+    {"op":"connect","from":"vae.0","to":"image.vae"},
+    {"op":"connect","from":"sample.0","to":"audio.samples"},
+    {"op":"connect","from":"sound.0","to":"audio.vae"},
+    {"op":"connect","from":"image.0","to":"video.images"},
+    {"op":"connect","from":"audio.0","to":"video.audio"},
+    {"op":"connect","from":"video.0","to":"save.video"}
+  ]
+}

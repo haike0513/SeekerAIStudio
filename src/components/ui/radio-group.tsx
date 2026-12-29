@@ -1,6 +1,6 @@
 import { splitProps } from "@/lib/solid-compat";
 import type { VoidProps } from "solid-js";
-import { type ComponentProps, type ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 import { RadioGroup as RadioGroupPrimitive } from "@kobalte/core/radio-group";
 
 import { cx } from "@/lib/cva";
@@ -159,7 +159,7 @@ export const RadioGroupItemLabel = <T extends ValidComponent = "span">(
 };
 
 export type RadioGroupDescriptionProps<T extends ValidComponent = "span"> =
-  ComponentProps<typeof RadioGroupPrimitive.Label<T>>;
+  ComponentProps<typeof RadioGroupPrimitive.Description<T>>;
 
 export const RadioGroupDescription = <T extends ValidComponent = "span">(
   props: RadioGroupDescriptionProps<T>,

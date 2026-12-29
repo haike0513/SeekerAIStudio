@@ -1,5 +1,5 @@
 import { mergeProps, splitProps } from "@/lib/solid-compat";
-﻿import type { ComponentProps, ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 import { Show } from "solid-js";
 import { Dialog as DialogPrimitive } from "@kobalte/core/dialog"
 
@@ -43,7 +43,7 @@ export const DialogContent = <T extends ValidComponent = "div">(
     {
       showCloseButton: true,
     } as DialogContentProps,
-    props,
+    props as DialogContentProps,
   )
   const [, rest] = splitProps(merge, ["class", "children", "showCloseButton"])
 
@@ -62,7 +62,7 @@ export const DialogContent = <T extends ValidComponent = "div">(
         {...rest}
       >
         {props.children}
-        <Show when={props.showCloseButton}>
+        <Show when={merge.showCloseButton}>
           <DialogPrimitive.CloseButton
             aria-label="Close"
             class="focus-visible:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-[opacity,box-shadow] duration-200 hover:opacity-100 focus-visible:ring-2 focus-visible:outline-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"

@@ -1,5 +1,4 @@
-import { createCompatStore as createStore, produce } from "@/lib/solid-compat";
-import { createTrackedEffect } from "solid-js";
+import { createStore, createTrackedEffect } from "solid-js";
 
 export interface ComicPanel {
   id: string;
@@ -87,33 +86,41 @@ createTrackedEffect(() => {
 export const useComicStore = () => {
   const activePage = () => state.pages.find(p => p.id === state.activePageId);
 
+  const editPanel = (panelId: string, changes: Partial<Pick<ComicPanel, "status" | "imageUrl" | "prompt">>) => {
+    setState(draft => {
+      const page = draft.pages.find(p => p.id === draft.activePageId);
+      const panel = page?.panels.find(p => p.id === panelId);
+      if (panel) Object.assign(panel, changes);
+    });
+  };
+
   const updatePanelPrompt = (panelId: string, prompt: string) => {
-    setState("pages", p => p.id === state.activePageId, "panels", panel => panel.id === panelId, "prompt", prompt);
+    editPanel(panelId, { prompt });
   };
 
   const updatePagePrompt = (prompt: string) => {
-    setState("pages", p => p.id === state.activePageId, "prompt", prompt);
+    setState(draft => {
+      const page = draft.pages.find(p => p.id === draft.activePageId);
+      if (page) page.prompt = prompt;
+    });
   };
 
   const setPanelImage = (panelId: string, imageUrl: string) => {
-    setState("pages", p => p.id === state.activePageId, "panels", panel => panel.id === panelId, produce(panel => {
-        panel.imageUrl = imageUrl;
-        panel.status = "done";
-    }));
+    editPanel(panelId, { imageUrl, status: "done" });
   };
 
   const setPanelStatus = (panelId: string, status: ComicPanel["status"]) => {
-    setState("pages", p => p.id === state.activePageId, "panels", panel => panel.id === panelId, "status", status);
+    editPanel(panelId, { status });
   };
 
   const addGeneratedImage = (image: { url?: string; base64?: string }, prompt: string) => {
-    setState("generatedImages", produce(images => {
-        images.unshift({
+    setState(draft => {
+        draft.generatedImages.unshift({
             ...image,
             prompt,
             timestamp: Date.now()
         });
-    }));
+    });
   };
 
   return {

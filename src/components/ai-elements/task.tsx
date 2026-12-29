@@ -44,7 +44,7 @@ export const TaskItem: Component<TaskItemProps> = (props) => {
   );
 };
 
-export type TaskProps = JSX.HTMLAttributes<HTMLDivElement> & {
+export type TaskProps = import("@/components/ui/collapsible").CollapsibleProps & {
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -64,7 +64,7 @@ export const Task: Component<TaskProps> = (props) => {
   );
 };
 
-export type TaskTriggerProps = JSX.HTMLAttributes<HTMLButtonElement> & {
+export type TaskTriggerProps = import("@/components/ui/collapsible").CollapsibleTriggerProps & {
   title: string;
 };
 
@@ -72,7 +72,7 @@ export const TaskTrigger: Component<TaskTriggerProps> = (props) => {
   const [, rest] = splitProps(props, ["class", "children", "title"]);
   
   return (
-    <CollapsibleTrigger asChild class={cn("group", props.class)} {...rest}>
+    <CollapsibleTrigger class={cn("group", props.class)} {...rest}>
       {props.children ?? (
         <div class="flex w-full cursor-pointer items-center gap-2 text-muted-foreground text-sm transition-colors hover:text-foreground">
           <Search size={16} />
@@ -84,7 +84,7 @@ export const TaskTrigger: Component<TaskTriggerProps> = (props) => {
   );
 };
 
-export type TaskContentProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type TaskContentProps = import("@/components/ui/collapsible").CollapsibleContentProps;
 
 export const TaskContent: Component<TaskContentProps> = (props) => {
   const [, rest] = splitProps(props, ["class", "children"]);

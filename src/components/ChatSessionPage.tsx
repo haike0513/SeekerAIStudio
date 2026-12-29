@@ -7,7 +7,7 @@
 import { createSignal, createMemo, For, Show, createTrackedEffect } from "solid-js";
 import { useParams, useNavigate, useSearchParams } from "@solidjs/router";
 import { streamText } from "ai";
-import { useSessions } from "@/lib/solidjs/use-sessions";
+import { useSessions, sessionMessageText } from "@/lib/solidjs/use-sessions";
 import { modelStore, setDefaultModel } from "@/lib/store";
 import { getLanguageModel, AI_ROLES, getRoleById, getDefaultRole } from "@/lib/ai";
 import { Markdown } from "@/components/Markdown";
@@ -51,11 +51,10 @@ export default function ChatSessionPage() {
   const params = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { sessions, createSession, deleteSession, updateSession } = useSessions();
+  const { sessions, createSession, deleteSession, updateSession, loadSessionMessages, saveSessionMessages } = useSessions();
   const getSession = (sid: string) => sessions().find((s) => s.id === sid);
   const updateSessionTitle = (sid: string, title: string) => updateSession(sid, { title });
-  const updateSessionMessages = (sid: string, msgs: any[]) =>
-    updateSession(sid, { messages: msgs, updatedAt: Date.now() });
+
 
   const [showHistory, setShowHistory] = createSignal(true);
   const [historySearch, setHistorySearch] = createSignal("");
@@ -111,21 +110,13 @@ export default function ChatSessionPage() {
       setMessages([]);
       return;
     }
-    const loaded: LocalChatMessage[] = (session.messages || []).map((m: any, i: number) => ({
+    const loaded: LocalChatMessage[] = loadSessionMessages(sid).map((m, i) => ({
       id: m.id || `msg-${i}`,
       role: m.role === "user" ? "user" : "assistant",
-      content:
-        typeof m.content === "string"
-          ? m.content
-          : Array.isArray(m.parts)
-          ? m.parts
-              .filter((p: any) => p.type === "text")
-              .map((p: any) => p.text)
-              .join("")
-          : "",
-      model: m.model,
-      createdAt: m.createdAt || Date.now(),
-      durationMs: m.durationMs,
+      content: sessionMessageText(m),
+      model: "model" in m && typeof m.model === "string" ? m.model : undefined,
+      createdAt: "createdAt" in m && typeof m.createdAt === "number" ? m.createdAt : Date.now(),
+      durationMs: "durationMs" in m && typeof m.durationMs === "number" ? m.durationMs : undefined,
     }));
     setMessages(loaded);
     queueMicrotask(() => scrollToBottom(false));
@@ -147,12 +138,12 @@ export default function ChatSessionPage() {
       id: m.id,
       role: m.role,
       content: m.content,
-      parts: [{ type: "text", text: m.content }],
+      parts: [{ type: "text" as const, text: m.content }],
       model: m.model,
       createdAt: m.createdAt,
       durationMs: m.durationMs,
     }));
-    updateSessionMessages(sid, uiMsgs as any);
+    saveSessionMessages(sid, uiMsgs);
   };
 
   const stopGeneration = () => {

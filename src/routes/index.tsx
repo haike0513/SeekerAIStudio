@@ -4,6 +4,7 @@ import SettingsPage from "./settings";
 import WorkflowPage from "./workflow";
 import ModelsPage from "./models";
 import ChatPage from "./chat";
+const Library = lazy(() => import("@/components/MediaLibrary"));
 
 // 路由配置接口
 export interface RouteConfig {
@@ -14,6 +15,13 @@ export interface RouteConfig {
 
 // 路由配置数组
 export const routes: RouteConfig[] = [
+  { path: "/game", component: () => <Library kinds={["game"]}/>, name: "game" },
+  { path: "/ebook", component: () => <Library kinds={["ebook"]}/>, name: "ebook" },
+  {
+    path: "/projects",
+    component: lazy(() => import("@/components/CreativeProjects")),
+    name: "projects",
+  },
   {
     path: "/",
     component: ChatHomePage,

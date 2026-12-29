@@ -1,5 +1,5 @@
 import { mergeProps, splitProps } from "@/lib/solid-compat";
-﻿import type { ComponentProps, ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 
 import { DropdownMenu as DropdownMenuPrimitive } from "@kobalte/core/dropdown-menu"
 

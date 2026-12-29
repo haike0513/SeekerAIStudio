@@ -1,5 +1,5 @@
 import { splitProps } from "@/lib/solid-compat";
-﻿import type { ComponentProps, ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 
 import { HoverCard as HoverCardPrimitive } from "@kobalte/core/hover-card"
 

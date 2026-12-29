@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { aiConfig, setAiConfig } from "@/lib/store/ai-config";
+import { aiConfig, setAiConfig, type AIProviderConfig } from "@/lib/store/ai-config";
 import { Settings, Plus, Trash, Check } from "lucide-solid";
 
 export const SettingsDialog: Component<{
@@ -34,10 +34,16 @@ export const SettingsDialog: Component<{
   const currentProvider = () =>
     aiConfig.providers.find((p) => p.id === activeTabId());
 
+  const updateProvider = (id: string, patch: Partial<AIProviderConfig>) => {
+    setAiConfig(draft => {
+      const provider = draft.providers.find(p => p.id === id);
+      if (provider) Object.assign(provider, patch);
+    });
+  };
+
   const addProvider = () => {
     const newId = `custom-${Date.now()}`;
-    setAiConfig("providers", [
-      ...aiConfig.providers,
+    setAiConfig(draft => { draft.providers.push(
       {
         id: newId,
         name: "New Provider",
@@ -47,19 +53,18 @@ export const SettingsDialog: Component<{
         enabled: true,
         models: ["my-model"],
       },
-    ]);
+    ); });
     setActiveTabId(newId);
   };
 
   const removeProvider = (id: string) => {
     if (aiConfig.providers.length <= 1) return; // Don't delete last one
-    setAiConfig(
-      "providers",
-      aiConfig.providers.filter((p) => p.id !== id)
-    );
-    if (activeTabId() === id) {
-      setActiveTabId(aiConfig.providers[0].id);
-    }
+    const remaining = aiConfig.providers.filter(p => p.id !== id);
+    setAiConfig(draft => {
+      draft.providers = remaining;
+      if (draft.defaultProviderId === id) draft.defaultProviderId = remaining[0].id;
+    });
+    if (activeTabId() === id) setActiveTabId(remaining[0].id);
   };
 
   return (
@@ -114,7 +119,7 @@ export const SettingsDialog: Component<{
                       id="provider-name"
                       value={provider().name}
                       onInput={(e) =>
-                        setAiConfig("providers", (p) => p.id === provider().id, "name", e.currentTarget.value)
+                        updateProvider(provider().id, { name: e.currentTarget.value })
                       }
                     />
                   </div>
@@ -124,7 +129,7 @@ export const SettingsDialog: Component<{
                      <Select
                         value={provider().type}
                         onChange={(value) =>
-                             setAiConfig("providers", (p) => p.id === provider().id, "type", value as any)
+                             (value === "openai" || value === "anthropic" || value === "ollama") && updateProvider(provider().id, { type: value })
                         }
                         options={["openai", "ollama", "anthropic"]}
                         itemComponent={(props) => (
@@ -145,7 +150,7 @@ export const SettingsDialog: Component<{
                       value={provider().baseUrl || ""}
                       placeholder="https://api.openai.com/v1"
                       onInput={(e) =>
-                         setAiConfig("providers", (p) => p.id === provider().id, "baseUrl", e.currentTarget.value)
+                         updateProvider(provider().id, { baseUrl: e.currentTarget.value })
                       }
                     />
                     <p class="text-[10px] text-gray-500">
@@ -161,7 +166,7 @@ export const SettingsDialog: Component<{
                       value={provider().apiKey || ""}
                       placeholder="sk-..."
                       onInput={(e) =>
-                        setAiConfig("providers", (p) => p.id === provider().id, "apiKey", e.currentTarget.value)
+                        updateProvider(provider().id, { apiKey: e.currentTarget.value })
                       }
                     />
                   </div>
@@ -171,12 +176,7 @@ export const SettingsDialog: Component<{
                     <Input
                       value={provider().models.join(", ")}
                       onInput={(e) =>
-                        setAiConfig(
-                          "providers",
-                          (p) => p.id === provider().id,
-                          "models",
-                          e.currentTarget.value.split(",").map((s) => s.trim())
-                        )
+                        updateProvider(provider().id, { models: e.currentTarget.value.split(",").map((s) => s.trim()) })
                       }
                     />
                   </div>
@@ -186,7 +186,7 @@ export const SettingsDialog: Component<{
                         variant={aiConfig.defaultProviderId === provider().id ? "secondary" : "default"}
                         size="sm"
                         disabled={aiConfig.defaultProviderId === provider().id}
-                        onClick={() => setAiConfig("defaultProviderId", provider().id)}
+                        onClick={() => setAiConfig(draft => { draft.defaultProviderId = provider().id; })}
                      >
                         {aiConfig.defaultProviderId === provider().id ? "Active Default" : "Set as Default"}
                      </Button>

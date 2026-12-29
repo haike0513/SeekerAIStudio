@@ -1,6 +1,6 @@
 import { splitProps } from "@/lib/solid-compat";
 import type { VoidProps } from "solid-js";
-import { type ComponentProps, type ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 import { Slider as SliderPrimitive } from "@kobalte/core/slider"
 
 import { cx } from "@/lib/cva"

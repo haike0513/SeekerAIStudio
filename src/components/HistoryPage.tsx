@@ -4,7 +4,7 @@
  */
 import { createSignal, createMemo, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { useSessions } from "@/lib/solidjs/use-sessions";
+import { useSessions, sessionMessageText, type ChatSession } from "@/lib/solidjs/use-sessions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ import {
 
 export default function HistoryPage() {
   const navigate = useNavigate();
-  const { sessions, createSession, deleteSession, clearAllSessions } = useSessions();
+  const { sessions, createSession, deleteSession, clearAllSessions, loadSessionMessages } = useSessions();
   const [query, setQuery] = createSignal("");
 
   const filtered = createMemo(() => {
@@ -31,15 +31,7 @@ export default function HistoryPage() {
     if (!q) return sorted;
     return sorted.filter((s) => {
       if ((s.title || "").toLowerCase().includes(q)) return true;
-      return (s.messages || []).some((m: any) => {
-        const text =
-          typeof m.content === "string"
-            ? m.content
-            : Array.isArray(m.parts)
-            ? m.parts.map((p: any) => p.text || "").join(" ")
-            : "";
-        return text.toLowerCase().includes(q);
-      });
+      return loadSessionMessages(s.id).some(m => sessionMessageText(m).toLowerCase().includes(q));
     });
   });
 
@@ -53,31 +45,18 @@ export default function HistoryPage() {
     });
   };
 
-  const getPreviewText = (session: any): string => {
-    const msgs = session.messages || [];
+  const getPreviewText = (session: ChatSession): string => {
+    const msgs = loadSessionMessages(session.id);
     if (msgs.length === 0) return "暂无消息内容";
     const last = msgs[msgs.length - 1];
-    if (typeof last.content === "string" && last.content) return last.content;
-    if (Array.isArray(last.parts)) {
-      const txt = last.parts
-        .filter((p: any) => p.type === "text")
-        .map((p: any) => p.text)
-        .join("");
-      if (txt) return txt;
-    }
-    return "包含多模态消息";
+    return sessionMessageText(last) || "包含多模态消息";
   };
 
-  const handleExportMarkdown = (session: any) => {
+  const handleExportMarkdown = (session: ChatSession) => {
     const lines = [`# ${session.title || "未命名对话"}`, ""];
-    for (const m of session.messages || []) {
+    for (const m of loadSessionMessages(session.id)) {
       const role = m.role === "user" ? "用户" : "AI 助手";
-      const content =
-        typeof m.content === "string"
-          ? m.content
-          : Array.isArray(m.parts)
-          ? m.parts.map((p: any) => p.text || "").join("")
-          : "";
+      const content = sessionMessageText(m);
       lines.push(`## ${role}`, "", content, "");
     }
     const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
@@ -167,7 +146,7 @@ export default function HistoryPage() {
                       </h3>
                     </div>
                     <Badge variant="secondary" class="text-[10px] shrink-0">
-                      {session.messages?.length || 0} 条
+                      {session.messageCount || 0} 条
                     </Badge>
                   </div>
 

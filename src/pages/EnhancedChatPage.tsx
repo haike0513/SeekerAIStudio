@@ -22,9 +22,7 @@ import { useI18n } from "@/lib/i18n";
 
 // Store
 import {
-    deleteSession,
     setActiveSession,
-    getSortedSessions,
 } from "@/lib/store";
 
 // AI
@@ -118,19 +116,6 @@ const EnhancedChatPage: Component = () => {
         setShowHistory(false);
     };
 
-    // 处理删除会话
-    const handleDeleteSession = () => {
-        if (confirm("确定要删除这个会话吗？")) {
-            deleteSession(sessionId());
-            const remainingSessions = getSortedSessions();
-            if (remainingSessions.length > 0) {
-                navigate(`/chat/${remainingSessions[0].id}`);
-            } else {
-                navigate("/chat");
-            }
-        }
-    };
-
     // 处理清空消息
     const handleClearMessages = () => {
         if (confirm("确定要清空所有消息吗？")) {
@@ -185,20 +170,13 @@ const EnhancedChatPage: Component = () => {
                             {/* 模型选择器 */}
                             <Select
                                 options={availableModels()}
-                                value={selectedModelId()}
-                                onChange={(value) => {
-                                    if (value) {
-                                        const modelId = typeof value === 'object' && 'fullId' in value
-                                            ? (value as any).fullId
-                                            : String(value);
-                                        setSelectedModelId(modelId);
-                                    }
-                                }}
-                                optionValue={"fullId" as any}
-                                optionTextValue={"model.name" as any}
+                                value={availableModels().find(m => m.fullId === selectedModelId()) ?? null}
+                                onChange={value => { if (value) setSelectedModelId(value.fullId); }}
+                                optionValue="fullId"
+                                optionTextValue={item => item.model.name}
                                 placeholder="选择模型"
                                 itemComponent={(props) => {
-                                    const item = props.item.rawValue as ReturnType<typeof getAllAvailableModels>[0];
+                                    const item = props.item.rawValue;
                                     return (
                                         <SelectItem item={props.item}>
                                             <div class="flex flex-col">

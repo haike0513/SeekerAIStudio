@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { ChatStatus, FileUIPart } from "ai";
-import { CornerDownLeft, Loader2, Square, X, Paperclip, Image as ImageIcon } from "lucide-solid";
+import { CornerDownLeft, Loader2, Square, X, Paperclip } from "lucide-solid";
 import { nanoid } from "nanoid";
 
 // ============================================================================
@@ -39,6 +39,7 @@ export type TextInputContext = {
 };
 
 export type PromptInputControllerProps = {
+  registerFileDialog: (fn?: () => void) => void;
   textInput: TextInputContext;
   attachments: AttachmentsContext;
 };
@@ -84,10 +85,9 @@ export function PromptInputProvider(props: PromptInputProviderProps) {
   const clearInput = () => setTextInput("");
 
   const [attachmentFiles, setAttachmentFiles] = createSignal<(FileUIPart & { id: string })[]>([]);
-  let fileInputRef: HTMLInputElement | undefined;
   let openFileDialogFn: (() => void) | undefined;
 
-  const registerFileDialog = (fn: () => void) => {
+  const registerFileDialog = (fn?: () => void) => {
     openFileDialogFn = fn;
   };
 
@@ -141,13 +141,7 @@ export function PromptInputProvider(props: PromptInputProviderProps) {
     }
   });
 
-  const openFileDialog = () => {
-    if (openFileDialogFn) {
-      openFileDialogFn();
-    } else if (fileInputRef) {
-      fileInputRef.click();
-    }
-  };
+  const openFileDialog = () => openFileDialogFn?.();
 
   const attachments: AttachmentsContext = {
     files: attachmentFiles,
@@ -157,13 +151,8 @@ export function PromptInputProvider(props: PromptInputProviderProps) {
     openFileDialog,
   };
 
-  // 创建一个 context 来注册文件输入引用
-  const FileInputContext = createContext<{
-    registerFileInput: (ref: HTMLInputElement | undefined) => void;
-    fileInputRef: HTMLInputElement | undefined;
-  } | null>(null);
-
   const controller: PromptInputControllerProps = {
+    registerFileDialog,
     textInput: {
       value: textInput,
       setInput: setTextInput,
@@ -338,26 +327,19 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
 
   const [, rest] = splitProps(props, ["class", "status", "onSubmit", "onInputChange", "children"]);
 
-  // 注册文件对话框打开函数到 Provider（如果存在）
-  if (controller) {
-    // 这里需要将 fileInputRef 注册到 Provider，但为了简化，我们直接使用本地引用
-  }
+  controller?.registerFileDialog(() => fileInputRef?.click());
+  onCleanup(() => controller?.registerFileDialog());
 
   return (
     <LocalAttachmentsContext value={attachments}>
       <form
         class={cn("flex flex-col gap-2", props.class)}
+        onInput={e => { if (e.target instanceof HTMLTextAreaElement) handleInputChange(e); }}
         onSubmit={handleSubmit}
         {...rest}
       >
         <input
-          ref={(el) => { 
-            fileInputRef = el;
-            // 如果使用 Provider，需要注册打开函数
-            if (controller?.attachments) {
-              // 这里可以设置一个回调来打开文件对话框
-            }
-          }}
+          ref={el => { fileInputRef = el; }}
           type="file"
           multiple
           class="hidden"
@@ -424,7 +406,8 @@ export const Input: Component<InputProps> = (props) => {
 };
 
 // PromptInputTextarea 组件
-export type PromptInputTextareaProps = JSX.TextareaHTMLAttributes<HTMLTextAreaElement> & {
+export type PromptInputTextareaProps = Omit<JSX.TextareaHTMLAttributes<HTMLTextAreaElement>, "onKeyDown" | "onChange"> & {
+  onKeyDown?: (event: KeyboardEvent) => void;
   value?: string;
   onChange?: (e: Event) => void;
 };
@@ -534,19 +517,19 @@ export const PromptInputButton: Component<PromptInputButtonProps> = (props) => {
 };
 
 // PromptInputActionMenu 相关组件
-export type PromptInputActionMenuProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type PromptInputActionMenuProps = import("@/components/ui/dropdown-menu").DropdownMenuProps;
 
 export const PromptInputActionMenu: Component<PromptInputActionMenuProps> = (props) => {
   return <DropdownMenu {...props} />;
 };
 
-export type PromptInputActionMenuTriggerProps = JSX.ButtonHTMLAttributes<HTMLButtonElement>;
+export type PromptInputActionMenuTriggerProps = import("@/components/ui/dropdown-menu").DropdownMenuTriggerProps;
 
 export const PromptInputActionMenuTrigger: Component<PromptInputActionMenuTriggerProps> = (props) => {
   return <DropdownMenuTrigger {...props} />;
 };
 
-export type PromptInputActionMenuContentProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type PromptInputActionMenuContentProps = import("@/components/ui/dropdown-menu").DropdownMenuContentProps;
 
 export const PromptInputActionMenuContent: Component<PromptInputActionMenuContentProps> = (props) => {
   return <DropdownMenuContent {...props} />;

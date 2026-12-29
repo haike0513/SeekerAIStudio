@@ -8,6 +8,12 @@ import { createSignal, createMemo } from "solid-js";
 import { makePersisted } from "@solid-primitives/storage";
 import type { UIMessage } from "ai";
 
+/** 同时读取旧会话的纯文本与 AI SDK 的结构化消息。 */
+export function sessionMessageText(message: UIMessage): string {
+  if ("content" in message && typeof message.content === "string") return message.content;
+  return message.parts?.filter(part => part.type === "text").map(part => part.text).join("") ?? "";
+}
+
 export interface ChatSession {
   id: string;
   title: string;
@@ -174,8 +180,9 @@ class SessionStorage {
     try {
       const key = `chat_session_messages_${sessionId}`;
       const data = localStorage.getItem(key);
-      if (!data) return [];
-      return JSON.parse(data);
+      if (data) return JSON.parse(data);
+      const legacy = this.getSessions().find(session => session.id === sessionId);
+      return legacy && "messages" in legacy && Array.isArray(legacy.messages) ? legacy.messages : [];
     } catch (error) {
       console.error(`读取session ${sessionId} 消息失败:`, error);
       return [];

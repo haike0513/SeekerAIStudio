@@ -1,11 +1,12 @@
+import type { EmblaCarouselType as CarouselApi } from "embla-carousel";
 import type { JSX } from "@solidjs/web";
-import { onMount, splitProps } from "@/lib/solid-compat";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * InlineCitation 组件（SolidJS 版本）
  * 用于显示内联引用
  */
 
-import { type Component, createContext, useContext, createSignal, onCleanup } from "solid-js";
+import { type Component, createContext, useContext, createSignal, createTrackedEffect, onCleanup, Show, type Accessor } from "solid-js";
 import { Badge } from "@/components/ui/badge";
 import {
   Carousel,
@@ -47,10 +48,10 @@ export const InlineCitationText: Component<InlineCitationTextProps> = (props) =>
   );
 };
 
-export type InlineCitationCardProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type InlineCitationCardProps = import("@/components/ui/hover-card").HoverCardProps;
 
 export const InlineCitationCard: Component<InlineCitationCardProps> = (props) => {
-  const [, rest] = splitProps(props, ["class", "children"]);
+  const [, rest] = splitProps(props, ["children"]);
   
   return (
     <HoverCard closeDelay={0} openDelay={0} {...rest}>
@@ -59,7 +60,7 @@ export const InlineCitationCard: Component<InlineCitationCardProps> = (props) =>
   );
 };
 
-export type InlineCitationCardTriggerProps = JSX.HTMLAttributes<HTMLSpanElement> & {
+export type InlineCitationCardTriggerProps = import("@/components/ui/badge").BadgeProps & {
   sources: string[];
 };
 
@@ -75,7 +76,7 @@ export const InlineCitationCardTrigger: Component<InlineCitationCardTriggerProps
   };
 
   return (
-    <HoverCardTrigger asChild>
+    <HoverCardTrigger as="span">
       <Badge
         class={cn("ml-1 rounded-full", props.class)}
         variant="secondary"
@@ -94,7 +95,7 @@ export const InlineCitationCardTrigger: Component<InlineCitationCardTriggerProps
   );
 };
 
-export type InlineCitationCardBodyProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type InlineCitationCardBodyProps = import("@/components/ui/hover-card").HoverCardContentProps;
 
 export const InlineCitationCardBody: Component<InlineCitationCardBodyProps> = (props) => {
   const [, rest] = splitProps(props, ["class"]);
@@ -104,16 +105,8 @@ export const InlineCitationCardBody: Component<InlineCitationCardBodyProps> = (p
   );
 };
 
-type CarouselApi = {
-  scrollPrev: () => void;
-  scrollNext: () => void;
-  selectedScrollSnap: () => number;
-  scrollSnapList: () => number[];
-  on: (event: string, callback: () => void) => void;
-  off: (event: string, callback: () => void) => void;
-};
 
-const CarouselApiContext = createContext<CarouselApi | undefined>(undefined);
+const CarouselApiContext = createContext<Accessor<CarouselApi | undefined>>(() => undefined);
 
 const useCarouselApi = () => {
   const context = useContext(CarouselApiContext);
@@ -126,13 +119,13 @@ export const InlineCitationCarousel: Component<InlineCitationCarouselProps> = (p
   const [api, setApi] = createSignal<CarouselApi | undefined>(undefined);
   const [, rest] = splitProps(props, ["class", "children", "setAPI"]);
 
-  const handleSetApi = (apiInstance: any) => {
+  const handleSetApi = (apiInstance: CarouselApi) => {
     setApi(apiInstance);
     props.setAPI?.(apiInstance);
   };
 
   return (
-    <CarouselApiContext value={api()}>
+    <CarouselApiContext value={api}>
       <Carousel class={cn("w-full", props.class)} setAPI={handleSetApi} {...rest}>
         {props.children}
       </Carousel>
@@ -183,15 +176,16 @@ export const InlineCitationCarouselIndex: Component<InlineCitationCarouselIndexP
   const [count, setCount] = createSignal(0);
   const [, rest] = splitProps(props, ["class", "children"]);
 
-  onMount(() => {
-    if (!api) return;
-    
-    setCount(api.scrollSnapList().length);
-    setCurrent(api.selectedScrollSnap() + 1);
-
-    api.on("select", () => {
-      setCurrent(api.selectedScrollSnap() + 1);
-    });
+  createTrackedEffect(() => {
+    const carousel = api();
+    if (!carousel) return;
+    const sync = () => {
+      setCount(carousel.scrollSnapList().length);
+      setCurrent(carousel.selectedScrollSnap() + 1);
+    };
+    sync();
+    carousel.on("select", sync).on("reInit", sync);
+    onCleanup(() => { carousel.off("select", sync).off("reInit", sync); });
   });
 
   return (
@@ -214,7 +208,7 @@ export const InlineCitationCarouselPrev: Component<InlineCitationCarouselPrevPro
   const [, rest] = splitProps(props, ["class"]);
 
   const handleClick = () => {
-    api?.scrollPrev();
+    api()?.scrollPrev();
   };
 
   return (
@@ -237,7 +231,7 @@ export const InlineCitationCarouselNext: Component<InlineCitationCarouselNextPro
   const [, rest] = splitProps(props, ["class"]);
 
   const handleClick = () => {
-    api?.scrollNext();
+    api()?.scrollNext();
   };
 
   return (

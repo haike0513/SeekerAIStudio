@@ -89,7 +89,7 @@ export const MessageAction: MessageActionProps = (props) => {
   if (props.tooltip) {
     return (
       <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipTrigger as="span">{button}</TooltipTrigger>
         <TooltipContent>
           <p>{props.tooltip}</p>
         </TooltipContent>
@@ -104,6 +104,7 @@ export const MessageAction: MessageActionProps = (props) => {
 type MessageBranchContextType = {
   currentBranch: Accessor<number>;
   totalBranches: Accessor<number>;
+  setBranches: (branches: JSX.Element[]) => void;
   goToPrevious: () => void;
   goToNext: () => void;
 };
@@ -149,6 +150,7 @@ export const MessageBranch: Component<MessageBranchProps> = (props) => {
   const contextValue: MessageBranchContextType = {
     currentBranch,
     totalBranches: () => branches().length,
+    setBranches,
     goToPrevious,
     goToNext,
   };
@@ -170,9 +172,11 @@ export const MessageBranch: Component<MessageBranchProps> = (props) => {
 export type MessageBranchContentProps = JSX.HTMLAttributes<HTMLDivElement>;
 
 export const MessageBranchContent: Component<MessageBranchContentProps> = (props) => {
-  const { currentBranch } = useMessageBranch();
+  const { currentBranch, setBranches } = useMessageBranch();
   const childrenArray = Array.isArray(props.children) ? props.children : [props.children];
 
+  setBranches(childrenArray);
+  onCleanup(() => setBranches([]));
   const [, rest] = splitProps(props, ["children"]);
 
   return (
@@ -262,14 +266,14 @@ export const MessageBranchPage: Component<MessageBranchPageProps> = (props) => {
   const [, rest] = splitProps(props, ["class"]);
 
   return (
-    <ButtonText
+    <ButtonText as="span"
       class={cn(
         "border-none bg-transparent text-muted-foreground shadow-none",
         props.class
       )}
       {...rest}
     >
-      {currentBranch() + 1} of {totalBranches()}
+      {String(currentBranch() + 1) + " of " + totalBranches()}
     </ButtonText>
   );
 };
@@ -319,7 +323,7 @@ export const MessageAttachment: Component<MessageAttachmentProps> = (props) => {
         fallback={
           <>
             <Tooltip>
-              <TooltipTrigger asChild>
+              <TooltipTrigger as="span">
                 <div class="flex size-full shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                   <Paperclip size={16} />
                 </div>

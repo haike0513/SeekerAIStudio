@@ -50,6 +50,15 @@ export interface ChapterGenerationInput {
 
 // ============ Prompt 模板 ============
 
+const styleGuide = {
+    literary: "文学性强，注重修辞和意境",
+    popular: "通俗易懂，节奏明快",
+    suspenseful: "悬念迭起，扣人心弦",
+    humorous: "幽默风趣，轻松愉快",
+    poetic: "诗意盎然，语言优美",
+    concise: "简洁有力，干净利落",
+};
+
 const PROMPTS = {
     expandIdea: (idea: Partial<NovelIdea>, genre: NovelGenre, language: NovelLanguage) => {
         const lang = language === "zh-CN" ? "中文" : language === "ja-JP" ? "日语" : "英文";
@@ -171,14 +180,6 @@ ${input.targetWordCount ? `- 目标总字数：${input.targetWordCount}字` : ""
 
     writeChapter: (input: ChapterGenerationInput, language: NovelLanguage) => {
         const lang = language === "zh-CN" ? "中文" : language === "ja-JP" ? "日语" : "英文";
-        const styleGuide = {
-            literary: "文学性强，注重修辞和意境",
-            popular: "通俗易懂，节奏明快",
-            suspenseful: "悬念迭起，扣人心弦",
-            humorous: "幽默风趣，轻松愉快",
-            poetic: "诗意盎然，语言优美",
-            concise: "简洁有力，干净利落",
-        };
 
         const characterInfo = input.characters.map((c) =>
             `${c.name}（${c.role}）：${c.personality}`
@@ -227,7 +228,7 @@ ${content}
 2. 优化语言表达，使其更加流畅
 3. 增强描写的生动性
 4. 确保逻辑通顺
-5. 保持原有情节和风格不变
+5. 保持原有情节，遵循写作风格要求（${styleGuide[style]}）
 
 请直接输出润色后的内容，不需要额外说明。`;
     },

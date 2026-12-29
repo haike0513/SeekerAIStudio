@@ -114,7 +114,7 @@ export const WebPreviewNavigationButton: Component<WebPreviewNavigationButtonPro
   if (props.tooltip) {
     return (
       <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipTrigger as="span">{button}</TooltipTrigger>
         <TooltipContent>
           <p>{props.tooltip}</p>
         </TooltipContent>
@@ -125,7 +125,10 @@ export const WebPreviewNavigationButton: Component<WebPreviewNavigationButtonPro
   return button;
 };
 
-export type WebPreviewUrlProps = JSX.InputHTMLAttributes<HTMLInputElement>;
+export type WebPreviewUrlProps = Omit<JSX.InputHTMLAttributes<HTMLInputElement>, "onChange" | "onKeyDown"> & {
+  onChange?: (event: Event) => void;
+  onKeyDown?: (event: KeyboardEvent) => void;
+};
 
 export const WebPreviewUrl: Component<WebPreviewUrlProps> = (props) => {
   const { url, setUrl } = useWebPreview();
@@ -186,7 +189,7 @@ export const WebPreviewBody: Component<WebPreviewBodyProps> = (props) => {
   );
 };
 
-export type WebPreviewConsoleProps = JSX.HTMLAttributes<HTMLDivElement> & {
+export type WebPreviewConsoleProps = import("@/components/ui/collapsible").CollapsibleProps & {
   logs?: Array<{
     level: "log" | "warn" | "error";
     message: string;
@@ -205,10 +208,8 @@ export const WebPreviewConsole: Component<WebPreviewConsoleProps> = (props) => {
       open={consoleOpen()}
       {...rest}
     >
-      <CollapsibleTrigger asChild>
-        <Button
+      <CollapsibleTrigger
           class="flex w-full items-center justify-between p-4 text-left font-medium hover:bg-muted/50"
-          variant="ghost"
         >
           Console
           <ChevronDown
@@ -218,8 +219,7 @@ export const WebPreviewConsole: Component<WebPreviewConsoleProps> = (props) => {
               consoleOpen() && "rotate-180"
             )}
           />
-        </Button>
-      </CollapsibleTrigger>
+        </CollapsibleTrigger>
       <CollapsibleContent
         class={cn(
           "px-4 pb-4",
@@ -232,7 +232,7 @@ export const WebPreviewConsole: Component<WebPreviewConsoleProps> = (props) => {
             fallback={<p class="text-muted-foreground">No console output</p>}
           >
             <For each={props.logs}>
-              {(log, index) => (
+              {(log) => (
                 <div
                   class={cn(
                     "text-xs",

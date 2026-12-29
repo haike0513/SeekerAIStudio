@@ -1,4 +1,4 @@
-import { createCompatStore as createStore, produce } from "@/lib/solid-compat";
+import { createStore } from "solid-js";
 
 export interface AudioClip {
   id: string;
@@ -61,9 +61,9 @@ const [state, setState] = createStore<AudioProject>(defaultProject);
 
 export const useAudioStore = () => {
     const addTrack = (type: AudioTrack["type"] = "voice") => {
-        setState("tracks", produce(tracks => {
-            tracks.push({
-                id: `t-${Date.now()}`,
+        setState(draft => {
+            draft.tracks.push({
+                id: crypto.randomUUID(),
                 name: `New ${type} track`,
                 type,
                 volume: 1.0,
@@ -71,17 +71,18 @@ export const useAudioStore = () => {
                 isSolo: false,
                 clips: []
             });
-        }));
+        });
     };
 
     const addClip = (trackId: string, clip: Omit<AudioClip, "id" | "trackId">) => {
-        setState("tracks", track => track.id === trackId, "clips", produce(clips => {
-            clips.push({
+        setState(draft => {
+            const track = draft.tracks.find(item => item.id === trackId);
+            track?.clips.push({
                 ...clip,
-                id: `c-${Date.now()}`,
+                id: crypto.randomUUID(),
                 trackId
             });
-        }));
+        });
     };
 
     return {

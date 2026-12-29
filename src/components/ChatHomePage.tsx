@@ -5,6 +5,8 @@
 
 import { createSignal, createMemo, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
+import { useI18n } from "@/lib/i18n";
+import { useFeatures, type FeatureId } from "@/lib/features";
 import { useSessions } from "@/lib/solidjs/use-sessions";
 import { modelStore, setDefaultModel } from "@/lib/store";
 import { galleryStore } from "@/lib/store/gallery-store";
@@ -20,7 +22,9 @@ import {
   Music,
   Film,
   GitBranch,
-  Database,
+  BookOpen,
+  Gamepad2,
+  Folders,
   ArrowUpRight,
   Clock,
   Cpu,
@@ -116,6 +120,14 @@ const WORKSHOPS = [
 
 export default function ChatHomePage() {
   const navigate = useNavigate();
+  const {t}=useI18n();
+  const {isFeatureEnabled}=useFeatures();
+  const workshops=createMemo(()=>[
+    {id:"projects",href:"/projects",title:t("projects.title"),description:t("projects.subtitle"),icon:Folders,gradient:"from-primary/15 to-transparent",iconColor:"text-primary",badge:"ZIP"},
+    ...WORKSHOPS,
+    {id:"game",href:"/game",title:t("projects.game"),description:t("library.game"),icon:Gamepad2,gradient:"from-violet-500/15 to-transparent",iconColor:"text-violet-500",badge:"HTML"},
+    {id:"ebook",href:"/ebook",title:t("projects.ebook"),description:t("library.ebook"),icon:BookOpen,gradient:"from-orange-500/15 to-transparent",iconColor:"text-orange-500",badge:"EPUB"}
+  ].filter(w=>w.id==="projects"||w.id==="studio"||isFeatureEnabled(w.id as FeatureId)));
   const { sessions, createSession } = useSessions();
   const [input, setInput] = createSignal("");
   const [selectedRole, setSelectedRole] = createSignal("general");
@@ -301,7 +313,7 @@ export default function ChatHomePage() {
         </div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <For each={WORKSHOPS}>
+          <For each={workshops()}>
             {(w) => {
               const Icon = w.icon;
               return (
@@ -401,7 +413,7 @@ export default function ChatHomePage() {
                     </span>
                   </div>
                   <div class="text-[11px] text-muted-foreground">
-                    {session.messages?.length || 0} 条消息
+                    {session.messageCount} 条消息
                   </div>
                 </a>
               )}

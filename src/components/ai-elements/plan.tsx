@@ -6,7 +6,6 @@ import { splitProps } from "@/lib/solid-compat";
  */
 
 import { type Component, createContext, useContext, Show } from "solid-js";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -38,7 +37,7 @@ const usePlan = () => {
   return context;
 };
 
-export type PlanProps = JSX.HTMLAttributes<HTMLDivElement> & {
+export type PlanProps = import("@/components/ui/collapsible").CollapsibleProps & {
   isStreaming?: boolean;
   open?: boolean;
   defaultOpen?: boolean;
@@ -135,7 +134,7 @@ export type PlanContentProps = JSX.HTMLAttributes<HTMLDivElement>;
 
 export const PlanContent: Component<PlanContentProps> = (props) => {
   return (
-    <CollapsibleContent asChild>
+    <CollapsibleContent>
       <CardContent data-slot="plan-content" {...props} />
     </CollapsibleContent>
   );
@@ -147,24 +146,20 @@ export const PlanFooter: Component<PlanFooterProps> = (props) => {
   return <CardFooter data-slot="plan-footer" {...props} />;
 };
 
-export type PlanTriggerProps = JSX.ButtonHTMLAttributes<HTMLButtonElement>;
+export type PlanTriggerProps = import("@/components/ui/collapsible").CollapsibleTriggerProps;
 
 export const PlanTrigger: Component<PlanTriggerProps> = (props) => {
   const [, rest] = splitProps(props, ["class"]);
   
   return (
-    <CollapsibleTrigger asChild>
-      <Button
+    <CollapsibleTrigger
         class={cn("size-8", props.class)}
         data-slot="plan-trigger"
-        size="icon"
-        variant="ghost"
         {...rest}
       >
         <ChevronsUpDown size={16} />
         <span class="sr-only">Toggle plan</span>
-      </Button>
-    </CollapsibleTrigger>
+      </CollapsibleTrigger>
   );
 };
 

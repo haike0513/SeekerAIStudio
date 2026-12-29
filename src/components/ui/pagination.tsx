@@ -1,6 +1,6 @@
 import { mergeProps, splitProps } from "@/lib/solid-compat";
 import type { VoidProps } from "solid-js";
-import { type ComponentProps, type ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 import {
   Pagination as PaginationPrimitive,
   usePaginationContext,
@@ -75,7 +75,7 @@ export type PaginationItemProps<T extends ValidComponent = "button"> =
 export const PaginationItem = <T extends ValidComponent = "button">(
   props: PaginationItemProps<T>,
 ) => {
-  const merge = mergeProps({ size: "icon" } as PaginationItemProps, props)
+  const merge = mergeProps({ size: "icon" } as PaginationItemProps, props as PaginationItemProps)
   const [, rest] = splitProps(merge, ["class", "page", "size"])
 
   const context = usePaginationContext()
@@ -87,7 +87,7 @@ export const PaginationItem = <T extends ValidComponent = "button">(
       data-slot="pagination-item"
       class={buttonVariants({
         variant: isCurrent() ? "outline" : "ghost",
-        size: props.size,
+        size: merge.size,
         class: props.class,
       })}
       page={props.page}

@@ -38,10 +38,14 @@ import {
     PenTool,
 } from "lucide-solid";
 
+import { useI18n } from "@/lib/i18n";
+
 // Stores & Services
 import {
     createProject,
     getCurrentProject,
+    guardNovelDraft,
+    getProject,
     updateProject,
     setCurrentProject,
     setOutline,
@@ -107,7 +111,14 @@ const NovelWorkshop: Component = () => {
     );
 
     // 项目状态
-    const project = () => getCurrentProject();
+    const { t } = useI18n();
+    const project = () => params.id ? getProject(params.id) : getCurrentProject();
+    const checkDraft = () => {
+        const current = guardNovelDraft(project()!);
+        return () => {
+            if (!current()) throw new Error(t("novelSafety.changed"));
+        };
+    };
 
     // 初始化
     onMount(() => {
@@ -274,7 +285,9 @@ const NovelWorkshop: Component = () => {
                                 setIsGenerating(true);
                                 setError(null);
                                 try {
+                                    const verify = checkDraft();
                                     const expanded = await expandIdea(idea, project()!.metadata.genre, getGenerationOptions());
+                                    verify();
                                     updateProject(project()!.id, {
                                         idea: expanded,
                                     });
@@ -297,9 +310,11 @@ const NovelWorkshop: Component = () => {
                             isGenerating={isGenerating()}
                             generatingText={generatingText()}
                             onGenerate={async () => {
+                                if (project()!.chapters.length && !confirm(t("novelSafety.outline"))) return;
                                 setIsGenerating(true);
                                 setError(null);
                                 try {
+                                    const verify = checkDraft();
                                     const outline = await generateOutline(
                                         {
                                             idea: project()!.idea,
@@ -308,6 +323,8 @@ const NovelWorkshop: Component = () => {
                                         },
                                         getGenerationOptions()
                                     );
+                                    verify();
+                                    if (!outline.length) throw new Error(t("novelSafety.empty"));
                                     setOutline(project()!.id, outline);
                                     updateProject(project()!.id, { status: "outlining" });
                                 } catch (err) {
@@ -329,12 +346,14 @@ const NovelWorkshop: Component = () => {
                                 setIsGenerating(true);
                                 setError(null);
                                 try {
+                                    const verify = checkDraft();
                                     const characters = await generateCharacters(
                                         project()!.idea,
                                         project()!.metadata.genre,
                                         count,
                                         getGenerationOptions()
                                     );
+                                    verify();
                                     // 添加生成的角色
                                     for (const char of characters) {
                                         addCharacter(project()!.id, char);
@@ -365,10 +384,13 @@ const NovelWorkshop: Component = () => {
 
                                     if (!chapter || !outline) throw new Error("章节不存在");
 
+                                    if (chapter.content && !confirm(t("novelSafety.chapter"))) return;
+
                                     // 获取前一章内容作为上下文
                                     const prevChapter = p.chapters.find(c => c.order === chapter.order - 1);
                                     const previousContext = prevChapter?.content?.slice(-500);
 
+                                    const verify = checkDraft();
                                     const content = await writeChapter(
                                         {
                                             projectTitle: p.metadata.title,
@@ -383,6 +405,7 @@ const NovelWorkshop: Component = () => {
                                         getGenerationOptions()
                                     );
 
+                                    verify();
                                     updateChapter(p.id, chapterId, {
                                         content,
                                         status: "draft",

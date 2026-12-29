@@ -1,21 +1,15 @@
 import { mergeProps, splitProps } from "@/lib/solid-compat";
-import type { ValidComponent } from "solid-js";
-import { type ComponentProps } from "solid-js";
-import {
-  Polymorphic,
-  type ElementOf,
-  type PolymorphicProps,
-} from "@kobalte/core/polymorphic"
-import type { VariantProps } from "cva"
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
+import { Polymorphic } from "@kobalte/core/polymorphic"
+import type { VariantProps } from "@/lib/cva"
 
 import { cva, cx } from "@/lib/cva"
 
 import { Separator, type SeparatorProps } from "./separator"
 
-export const buttonGroupVariants = cva({
-  base: [
+export const buttonGroupVariants = cva([
     "flex w-fit items-stretch [&>*]:focus-visible:z-10 [&>*]:focus-visible:relative [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-md has-[>[data-slot=button-group]]:gap-2",
-  ],
+  ], {
   variants: {
     orientation: {
       horizontal:
@@ -49,12 +43,10 @@ export const ButtonGroup = (props: ButtonGroupProps) => {
   )
 }
 
-export type ButtonTextProps<T extends ValidComponent = "div"> = Partial<
-  ElementOf<T>
->
+export type ButtonTextProps<T extends ValidComponent = "div"> = ComponentProps<T>
 
 export const ButtonText = <T extends ValidComponent = "div">(
-  props: PolymorphicProps<T, ButtonTextProps<T>>,
+  props: ButtonTextProps<T> & { as?: T },
 ) => {
   const merge = mergeProps({ as: "div" }, props)
   const [, rest] = splitProps(merge, ["as", "class"])

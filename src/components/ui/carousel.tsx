@@ -1,33 +1,27 @@
-import { mergeProps, onMount, splitProps } from "@/lib/solid-compat";
-﻿import type { Accessor, ComponentProps, Setter, ValidComponent, VoidProps } from "solid-js";
-import { createContext, createTrackedEffect, onCleanup, useContext } from "solid-js";
+import { mergeProps, splitProps } from "@/lib/solid-compat";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
+import type { Accessor, VoidProps } from "solid-js";
+import { createContext, createSignal, createTrackedEffect, onCleanup, useContext } from "solid-js";
 import { createStore } from "solid-js";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic"
-import type { CreateEmblaCarouselType } from "embla-carousel-solid"
-import createEmblaCarousel from "embla-carousel-solid"
+import EmblaCarousel, { type EmblaCarouselType, type EmblaOptionsType, type EmblaPluginType } from "embla-carousel"
 
 import { cx } from "@/lib/cva"
 
 import type { ButtonProps } from "./button"
 import { Button } from "./button"
 
-type CarouselAPI = CreateEmblaCarouselType[1]
-type CreateCarouselParameters = Parameters<typeof createEmblaCarousel>
-type CarouselOptions = CreateCarouselParameters[0]
-type CarouselPlugin = CreateCarouselParameters[1]
-
 export interface CarouselOptionsProps {
-  options?: CarouselOptions
-  plugins?: CarouselPlugin
+  options?: Accessor<EmblaOptionsType>
+  plugins?: Accessor<EmblaPluginType[]>
   orientation?: "horizontal" | "vertical"
-  setAPI?: Setter<CarouselAPI>
+  setAPI?: (api: EmblaCarouselType) => void
 }
 
 export type CarouselProps = ComponentProps<"div"> & CarouselOptionsProps
 
 type CarouselContextProps = {
-  ref: ReturnType<typeof createEmblaCarousel>[0]
-  api: ReturnType<typeof createEmblaCarousel>[1]
+  ref: (element: HTMLDivElement) => void
   scrollPrev: () => void
   scrollNext: () => void
   canScrollPrev: Accessor<boolean>
@@ -62,34 +56,22 @@ export const Carousel = (props: CarouselProps) => {
     "children",
   ])
 
-  const [ref, api] = createEmblaCarousel(
-    () => ({
-      ...merge.options?.(),
-      axis: merge.orientation === "horizontal" ? "x" : "y",
-    }),
-    () => merge.plugins?.() ?? [],
-  )
-
+  const [viewport, ref] = createSignal<HTMLDivElement>()
+  let instance: EmblaCarouselType | undefined
   const [store, setStore] = createStore({
     canScrollNext: false,
     canScrollPrev: false,
   })
 
-  const onSelect = (api: CarouselAPI) => {
-    if (!api()) return
-    setStore({
-      canScrollNext: api()!.canScrollNext(),
-      canScrollPrev: api()!.canScrollPrev(),
+  const onSelect = (api: EmblaCarouselType) => {
+    setStore(draft => {
+      draft.canScrollNext = api.canScrollNext()
+      draft.canScrollPrev = api.canScrollPrev()
     })
   }
 
-  const scrollPrev = () => {
-    api()?.scrollPrev()
-  }
-
-  const scrollNext = () => {
-    api()?.scrollNext()
-  }
+  const scrollPrev = () => instance?.scrollPrev()
+  const scrollNext = () => instance?.scrollNext()
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === "ArrowLeft") {
@@ -101,32 +83,25 @@ export const Carousel = (props: CarouselProps) => {
     }
   }
 
-  onMount(() => {
-    if (!api() || !merge.setAPI) return
-    // @ts-expect-error - api should be defined
-    merge.setAPI(api)
-  })
-
   createTrackedEffect(() => {
-    if (!api()) return
+    const element = viewport()
+    if (!element) return
+    const api = EmblaCarousel(element, {
+      ...merge.options?.(),
+      axis: merge.orientation === "horizontal" ? "x" : "y",
+    }, merge.plugins?.() ?? [])
+    instance = api
+    api.on("select", onSelect).on("reInit", onSelect)
     onSelect(api)
-    api()!.on("reInit", (api) => {
-      onSelect(() => api)
-    })
-    api()!.on("select", (api) => {
-      onSelect(() => api)
-    })
-
+    merge.setAPI?.(api)
     onCleanup(() => {
-      api()!.off("select", (api) => {
-        onSelect(() => api)
-      })
+      api.destroy()
+      instance = undefined
     })
   })
 
   const value: CarouselContextProps = {
     ref,
-    api,
     canScrollPrev: () => store.canScrollPrev,
     get options() {
       return merge.options
@@ -205,12 +180,12 @@ export const CarouselItem = (props: CarouselItemProps) => {
   )
 }
 
-export type CarouselNextProps<T extends ValidComponent = "button"> = VoidProps<
-  ButtonProps<T>
+export type CarouselNextProps = VoidProps<
+  ButtonProps
 >
 
 export const CarouselNext = <T extends ValidComponent = "button">(
-  props: PolymorphicProps<T, CarouselNextProps<T>>,
+  props: PolymorphicProps<T, CarouselNextProps>,
 ) => {
   const { orientation, scrollNext, canScrollNext } = useCarousel()
   const merge = mergeProps<CarouselNextProps[]>(
@@ -256,11 +231,11 @@ export const CarouselNext = <T extends ValidComponent = "button">(
   )
 }
 
-export type CarouselPreviousProps<T extends ValidComponent = "button"> =
-  VoidProps<ButtonProps<T>>
+export type CarouselPreviousProps =
+  VoidProps<ButtonProps>
 
 export const CarouselPrevious = <T extends ValidComponent = "button">(
-  props: PolymorphicProps<T, CarouselPreviousProps<T>>,
+  props: PolymorphicProps<T, CarouselPreviousProps>,
 ) => {
   const { orientation, scrollPrev, canScrollPrev } = useCarousel()
   const merge = mergeProps<CarouselPreviousProps[]>(

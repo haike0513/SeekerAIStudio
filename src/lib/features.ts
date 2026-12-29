@@ -8,6 +8,8 @@ export type FeatureId =
   | "comic"
   | "audio"
   | "video"
+  | "game"
+  | "ebook"
   | "models"
   | "history";
 
@@ -21,6 +23,8 @@ const defaultFeatures: EnabledFeatures = {
   comic: true,
   audio: true,
   video: true,
+  game: true,
+  ebook: true,
   models: true,
   history: true,
 };

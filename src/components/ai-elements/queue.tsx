@@ -200,7 +200,7 @@ export const QueueList: Component<QueueListProps> = (props) => {
   );
 };
 
-export type QueueSectionProps = JSX.HTMLAttributes<HTMLDivElement> & {
+export type QueueSectionProps = import("@/components/ui/collapsible").CollapsibleProps & {
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -220,14 +220,13 @@ export const QueueSection: Component<QueueSectionProps> = (props) => {
   );
 };
 
-export type QueueSectionTriggerProps = JSX.ButtonHTMLAttributes<HTMLButtonElement>;
+export type QueueSectionTriggerProps = import("@/components/ui/collapsible").CollapsibleTriggerProps;
 
 export const QueueSectionTrigger: Component<QueueSectionTriggerProps> = (props) => {
   const [, rest] = splitProps(props, ["class", "children"]);
   
   return (
-    <CollapsibleTrigger asChild>
-      <button
+    <CollapsibleTrigger
         class={cn(
           "group flex w-full items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-left font-medium text-muted-foreground text-sm transition-colors hover:bg-muted",
           props.class
@@ -236,8 +235,7 @@ export const QueueSectionTrigger: Component<QueueSectionTriggerProps> = (props) 
         {...rest}
       >
         {props.children}
-      </button>
-    </CollapsibleTrigger>
+      </CollapsibleTrigger>
   );
 };
 
@@ -261,7 +259,7 @@ export const QueueSectionLabel: Component<QueueSectionLabelProps> = (props) => {
   );
 };
 
-export type QueueSectionContentProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type QueueSectionContentProps = import("@/components/ui/collapsible").CollapsibleContentProps;
 
 export const QueueSectionContent: Component<QueueSectionContentProps> = (props) => {
   const [, rest] = splitProps(props, ["class"]);

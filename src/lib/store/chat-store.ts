@@ -4,7 +4,7 @@
  * 负责管理聊天会话和消息的持久化存储
  */
 
-import { createCompatStore as createStore } from "@/lib/solid-compat";
+import { createStore } from "solid-js";
 import { makePersisted } from "@solid-primitives/storage";
 import { nanoid } from "nanoid";
 
@@ -87,9 +87,11 @@ export function createSession(options?: {
         messageCount: 0,
     };
 
-    setState("sessions", (sessions) => [session, ...sessions]);
-    setState("messages", id, []);
-    setState("activeSessionId", id);
+    setState(draft => {
+        draft.sessions.unshift(session);
+        draft.messages[id] = [];
+        draft.activeSessionId = id;
+    });
 
     return id;
 }
@@ -98,22 +100,11 @@ export function createSession(options?: {
  * 删除会话
  */
 export function deleteSession(sessionId: string): void {
-    setState("sessions", (sessions) =>
-        sessions.filter((s) => s.id !== sessionId)
-    );
-
-    // 删除关联的消息
-    setState("messages", (messages) => {
-        const newMessages = { ...messages };
-        delete newMessages[sessionId];
-        return newMessages;
+    setState(draft => {
+        draft.sessions = draft.sessions.filter(s => s.id !== sessionId);
+        delete draft.messages[sessionId];
+        if (draft.activeSessionId === sessionId) draft.activeSessionId = draft.sessions[0]?.id ?? null;
     });
-
-    // 如果删除的是当前活动会话，切换到另一个
-    if (state.activeSessionId === sessionId) {
-        const remaining = state.sessions.filter((s) => s.id !== sessionId);
-        setState("activeSessionId", remaining.length > 0 ? remaining[0].id : null);
-    }
 }
 
 /**
@@ -123,18 +114,30 @@ export function updateSession(
     sessionId: string,
     updates: Partial<Pick<ChatSession, "title" | "modelId" | "systemPrompt">>
 ): void {
-    setState("sessions", (s) => s.id === sessionId, (session) => ({
-        ...session,
-        ...updates,
-        updatedAt: Date.now(),
-    }));
+    setState(draft => {
+        const session = draft.sessions.find(s => s.id === sessionId);
+        if (session) Object.assign(session, updates, { updatedAt: Date.now() });
+    });
 }
 
 /**
  * 设置当前活动会话
  */
 export function setActiveSession(sessionId: string | null): void {
-    setState("activeSessionId", sessionId);
+    setState(draft => { draft.activeSessionId = sessionId; });
+}
+
+// 消息和列表摘要在同一次持久化更新中写入。
+function editMessages(sessionId: string, change: (messages: ChatMessage[]) => void) {
+    setState(draft => {
+        const session = draft.sessions.find(s => s.id === sessionId);
+        if (!session) return;
+        const messages = draft.messages[sessionId] ??= [];
+        change(messages);
+        session.messageCount = messages.length;
+        session.lastMessage = messages[messages.length - 1]?.content.slice(0, 100);
+        session.updatedAt = Date.now();
+    });
 }
 
 /**
@@ -155,16 +158,7 @@ export function addMessage(
         status: message.status || "complete",
     };
 
-    // 添加消息
-    setState("messages", sessionId, (messages = []) => [...messages, newMessage]);
-
-    // 更新会话信息
-    setState("sessions", (s) => s.id === sessionId, (session) => ({
-        ...session,
-        updatedAt: now,
-        messageCount: (session.messageCount || 0) + 1,
-        lastMessage: message.content.slice(0, 100),
-    }));
+    editMessages(sessionId, messages => { messages.push(newMessage); });
 
     return id;
 }
@@ -177,38 +171,27 @@ export function updateMessage(
     messageId: string,
     updates: Partial<Pick<ChatMessage, "content" | "status" | "tokens" | "metadata">>
 ): void {
-    setState("messages", sessionId, (m) => m.id === messageId, (message) => ({
-        ...message,
-        ...updates,
-    }));
+    editMessages(sessionId, messages => {
+        const message = messages.find(m => m.id === messageId);
+        if (message) Object.assign(message, updates);
+    });
 }
 
 /**
  * 删除消息
  */
 export function deleteMessage(sessionId: string, messageId: string): void {
-    setState("messages", sessionId, (messages) =>
-        messages.filter((m) => m.id !== messageId)
-    );
-
-    // 更新消息计数
-    setState("sessions", (s) => s.id === sessionId, (session) => ({
-        ...session,
-        messageCount: Math.max(0, (session.messageCount || 0) - 1),
-    }));
+    editMessages(sessionId, messages => {
+        const index = messages.findIndex(m => m.id === messageId);
+        if (index >= 0) messages.splice(index, 1);
+    });
 }
 
 /**
  * 清空会话消息
  */
 export function clearSessionMessages(sessionId: string): void {
-    setState("messages", sessionId, []);
-    setState("sessions", (s) => s.id === sessionId, (session) => ({
-        ...session,
-        messageCount: 0,
-        lastMessage: undefined,
-        updatedAt: Date.now(),
-    }));
+    editMessages(sessionId, messages => { messages.length = 0; });
 }
 
 /**
@@ -245,7 +228,7 @@ export function autoGenerateTitle(sessionId: string): void {
  * 设置加载状态
  */
 export function setLoading(loading: boolean): void {
-    setState("isLoading", loading);
+    setState(draft => { draft.isLoading = loading; });
 }
 
 // ============ Selectors ============

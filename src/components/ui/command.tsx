@@ -1,5 +1,5 @@
 import { splitProps } from "@/lib/solid-compat";
-﻿import type { ComponentProps } from "solid-js";
+import type { ComponentProps } from "@solidjs/web";
 
 import { Command as CommandPrimitive } from "cmdk-solid"
 

@@ -3,7 +3,7 @@
  * 基于 Vercel AI SDK React 的 useAssistant API
  */
 
-import { createSignal, onCleanup, batch } from "solid-js";
+import { createSignal, onCleanup } from "solid-js";
 import type {
   Message,
   AssistantRequestOptions,
@@ -253,9 +253,7 @@ export function useAssistant(
     if (!currentInput || isLoading()) return;
 
     const content = currentInput;
-    batch(() => {
-      setInput("");
-    });
+    setInput("");
 
     await append({
       role: "user",

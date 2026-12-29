@@ -8,6 +8,8 @@
 
 import { createSignal, createMemo, For, Show } from "solid-js";
 import { onMount } from "@/lib/solid-compat";
+import { useNavigate } from "@solidjs/router";
+import { useI18n } from "@/lib/i18n";
 import { generateText } from "ai";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,6 +86,38 @@ const STYLE_PRESETS = [
 ];
 
 export default function ImageStudioPage() {
+  const navigate = useNavigate();
+  const { t } = useI18n();
+  const [returnId, setReturnId] = createSignal("");
+  let panelId: string | null = null;
+  const [attaching, setAttaching] = createSignal(false);
+
+  async function returnArt(art: GeneratedArtwork) {
+    const id = returnId();
+    if (!id || attaching()) return;
+    setAttaching(true);
+    try {
+      const { creativeStore } = await import("@/lib/store/creative-store");
+      await creativeStore.load();
+      const response = await fetch(art.imageUrl);
+      const image = await response.blob();
+      if (!response.ok || !image.size || !image.type.startsWith("image/")) throw Error();
+      const file = new File([image], `studio-${art.seed}.${image.type.split("/")[1]}`, {type:image.type});
+      const { mapPanels } = await import("@/lib/comic-layout");
+      const project = creativeStore.items().find(p=>p.id===id);
+      if (!project) throw Error();
+      const comic = project.comic && panelId
+        ? mapPanels(project.comic, panel => panel.id === panelId
+          ? {...panel, asset: project.files.length}
+          : panel)
+        : project.comic;
+      creativeStore.edit(id,{files:[...project.files,file],comic,step:4});
+      sessionStorage.setItem("creative-id",id);
+      navigate("/projects");
+    } catch {
+      toastStore.error(t("projects.failed"));
+    } finally {setAttaching(false);}
+  }
   const [engine, setEngine] = createSignal<"comfyui" | "sd-webui">("comfyui");
   const [models, setModels] = createSignal<string[]>([]);
   const [selectedModel, setSelectedModel] = createSignal(
@@ -174,6 +208,15 @@ export default function ImageStudioPage() {
   }
 
   onMount(() => {
+    const draft = sessionStorage.getItem("project-image-prompt");
+    panelId = sessionStorage.getItem("project-image-panel");
+    sessionStorage.removeItem("project-image-panel");
+    if (draft) {
+      setReturnId(sessionStorage.getItem("creative-id") ?? "");
+      setIdea(draft);
+      setPrompt(draft);
+      sessionStorage.removeItem("project-image-prompt");
+    }
     syncEngineModels();
   });
 
@@ -640,6 +683,9 @@ export default function ImageStudioPage() {
 
                   {/* 元数据胶囊栏 */}
                   <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card/80 px-4 py-2.5 text-xs">
+                    <Show when={returnId()}>
+                      <Button disabled={attaching()} onClick={()=>returnArt(art())}>{t("projects.returnArt")}</Button>
+                    </Show>
                     <div class="flex flex-wrap items-center gap-1.5">
                       <Badge variant="secondary" class="text-[10px]">
                         {art().model.replace(/^unet:/, "")}

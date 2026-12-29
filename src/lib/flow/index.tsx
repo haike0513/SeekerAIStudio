@@ -239,6 +239,9 @@ export interface FlowProps {
   onConnect?: (connection: Connection) => void;
   onNodeClick?: (event: MouseEvent, node: Node) => void;
   onPaneClick?: (event: MouseEvent) => void;
+  locked?: boolean;
+  onDragOver?: (event: DragEvent) => void;
+  onDrop?: (event: DragEvent) => void;
   onInit?: (instance: FlowInstance) => void;
   fitView?: boolean;
   class?: string;
@@ -316,7 +319,12 @@ export const Flow: Component<FlowProps> = (props) => {
   };
 
   const handleWheel = (e: WheelEvent) => {
-    if (!e.ctrlKey && !e.metaKey) return;
+    if (props.locked) return;
+    if (!e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      setViewport(v => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
+      return;
+    }
     e.preventDefault();
     const delta = e.deltaY < 0 ? 0.08 : -0.08;
     setViewport((v) => ({
@@ -337,6 +345,8 @@ export const Flow: Component<FlowProps> = (props) => {
   return (
     <div
       ref={containerRef}
+      onDragOver={e => { if (!props.locked) props.onDragOver?.(e); }}
+      onDrop={e => { if (!props.locked) props.onDrop?.(e); }}
       class={`relative h-full w-full overflow-hidden bg-muted/20 select-none ${props.class || ""}`}
       style={{
         "background-image":
@@ -345,7 +355,7 @@ export const Flow: Component<FlowProps> = (props) => {
         "background-position": `${viewport().x}px ${viewport().y}px`,
       }}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
+        if (!props.locked && e.target === e.currentTarget) {
           props.onPaneClick?.(e);
           setPanning({
             startX: e.clientX,
@@ -404,6 +414,7 @@ export const Flow: Component<FlowProps> = (props) => {
                 }}
                 onMouseDown={(e) => {
                   e.stopPropagation();
+                  if (props.locked) return;
                   setDraggingNode({
                     id: node.id,
                     startX: e.clientX,
@@ -414,7 +425,7 @@ export const Flow: Component<FlowProps> = (props) => {
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  props.onNodeClick?.(e, node);
+                  if (!props.locked) props.onNodeClick?.(e, node);
                 }}
               >
                 <Show

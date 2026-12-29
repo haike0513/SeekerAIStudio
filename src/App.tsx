@@ -14,6 +14,7 @@ import { modelStore } from "./lib/store";
 import { taskStore } from "./lib/store/task-store";
 import { Loader2, Sparkles, Search, Cpu } from "lucide-solid";
 import "./App.css";
+import { useI18n } from "@/lib/i18n";
 
 function getPageMeta(pathname: string): { title: string; subtitle: string } {
   if (pathname === "/") return { title: "创作工作台", subtitle: "多模型 API 与多模态工坊总览" };
@@ -69,7 +70,12 @@ function Layout(props: { children?: any }) {
   };
 
   const location = useLocation();
-  const pageMeta = createMemo(() => getPageMeta(location.pathname));
+  const { t } = useI18n();
+  const pageMeta = createMemo(() => location.pathname === "/projects"
+    ? { title: t("projects.title"), subtitle: t("projects.subtitle") }
+    : location.pathname==="/game" ? {title:t("projects.game"),subtitle:t("library.game")}
+    : location.pathname==="/ebook" ? {title:t("projects.ebook"),subtitle:t("library.ebook")}
+    : getPageMeta(location.pathname));
 
   // 专业分栏 / 画布类页面采用无内边距沉浸式布局
   const isFullScreenPage = () =>
@@ -99,7 +105,7 @@ function Layout(props: { children?: any }) {
       </div>
 
       <div
-        class={`fixed z-50 transition-all duration-300 ease-out ${
+        class={`fixed max-sm:contents z-50 transition-all duration-300 ease-out ${
           isSidebarCollapsed() ? "w-auto cursor-move" : "w-64 h-full left-0 top-0 cursor-default"
         }`}
         style={

@@ -18,10 +18,12 @@ export function mergeProps(...sources: any[]): any {
   return (merge as (...args: any[]) => any)(...sources);
 }
 
+type RestProps<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
 export function splitProps<T extends Record<string, any>, K extends readonly (keyof T)[]>(
   props: T,
   keys: K
-): [Pick<T, K[number]>, Omit<T, K[number]>];
+): [Pick<T, K[number]>, RestProps<T, K[number]>];
 export function splitProps<
   T extends Record<string, any>,
   K1 extends readonly (keyof T)[],
@@ -117,7 +119,7 @@ function applyPathUpdate(target: any, args: any[]): any {
  * 基于 Solid 2 原生 createStore 的兼容包装：同时支持 Solid 2 draft 回调和 Solid 1 路径式 setState
  */
 export function createCompatStore<T extends object>(
-  initialValue: T
+  initialValue: T extends Function ? never : T
 ): [Store<T>, (...args: any[]) => void] {
   const [store, setSolidStore] = solidCreateStore<T>(initialValue);
   const compatSet = (...args: any[]) => {

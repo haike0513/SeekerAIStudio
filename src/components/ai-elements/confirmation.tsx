@@ -49,7 +49,7 @@ const useConfirmation = () => {
   return context;
 };
 
-export type ConfirmationProps = JSX.HTMLAttributes<HTMLDivElement> & {
+export type ConfirmationProps = import("@/components/ui/alert").AlertProps & {
   approval?: ToolUIPartApproval;
   state: ToolUIPart["state"];
 };
@@ -92,7 +92,6 @@ export const ConfirmationRequest: Component<ConfirmationRequestProps> = (props) 
   const { state } = useConfirmation();
 
   // Only show when approval is requested
-  // @ts-expect-error state only available in AI SDK v6
   return (
     <Show when={state === "approval-requested"}>
       {props.children}
@@ -110,7 +109,6 @@ export const ConfirmationAccepted: Component<ConfirmationAcceptedProps> = (props
   // Only show when approved and in response states
   const shouldShow = () => {
     if (!approval?.approved) return false;
-    // @ts-expect-error state only available in AI SDK v6
     return (
       state === "approval-responded" ||
       state === "output-denied" ||
@@ -135,7 +133,6 @@ export const ConfirmationRejected: Component<ConfirmationRejectedProps> = (props
   // Only show when rejected and in response states
   const shouldShow = () => {
     if (approval?.approved !== false) return false;
-    // @ts-expect-error state only available in AI SDK v6
     return (
       state === "approval-responded" ||
       state === "output-denied" ||
@@ -157,7 +154,6 @@ export const ConfirmationActions: Component<ConfirmationActionsProps> = (props) 
   const [, rest] = splitProps(props, ["class", "children"]);
 
   // Only show when approval is requested
-  // @ts-expect-error state only available in AI SDK v6
   return (
     <Show when={state === "approval-requested"}>
       <div

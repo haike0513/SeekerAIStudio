@@ -1,5 +1,5 @@
 import { splitProps } from "@/lib/solid-compat";
-import { type ComponentProps, type ValidComponent } from "solid-js";
+import type { ComponentProps, ValidComponent } from "@solidjs/web";
 import { Progress as ProgressPrimitive } from "@kobalte/core/progress";
 
 import { cx } from "@/lib/cva";

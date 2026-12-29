@@ -15,7 +15,7 @@ const [tasks, setTasks] = createSignal<StudioTask[]>([]);
 
 export function startStudioTask(label: string, detail?: string): string {
   const id = `task-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-  setTasks((prev) => [{ id, label, detail, status: "running", startedAt: Date.now() }, ...prev].slice(0, 8));
+  setTasks((prev) => [{ id, label, detail, status: "running" as const, startedAt: Date.now() }, ...prev].slice(0, 8));
   return id;
 }
 

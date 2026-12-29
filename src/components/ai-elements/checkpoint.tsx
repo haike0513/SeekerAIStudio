@@ -47,7 +47,7 @@ export const CheckpointIcon: Component<CheckpointIconProps> = (props) => {
   );
 };
 
-export type CheckpointTriggerProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & {
+export type CheckpointTriggerProps = import("@/components/ui/button").ButtonProps & {
   tooltip?: string;
 };
 
@@ -68,8 +68,8 @@ export const CheckpointTrigger: Component<CheckpointTriggerProps> = (props) => {
   if (props.tooltip) {
     return (
       <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
-        <TooltipContent align="start" side="bottom">
+        <TooltipTrigger as="span">{button}</TooltipTrigger>
+        <TooltipContent>
           {props.tooltip}
         </TooltipContent>
       </Tooltip>

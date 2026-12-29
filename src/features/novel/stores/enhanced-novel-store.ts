@@ -1,6 +1,6 @@
 /**
  * 增强版小说 Store
- * 
+ *
  * 支持：
  * - 多项目管理
  * - 本地持久化
@@ -8,7 +8,7 @@
  * - 导出功能
  */
 
-import { createCompatStore as createStore, produce } from "@/lib/solid-compat";
+import { createStore } from "solid-js";
 import { makePersisted } from "@solid-primitives/storage";
 import { nanoid } from "nanoid";
 
@@ -24,9 +24,9 @@ export type NovelGenre =
     | "horror"
     | "literary"
     | "historical"
-    | "wuxia"      // 武侠
-    | "xianxia"    // 仙侠
-    | "xuanhuan"   // 玄幻
+    | "wuxia" // 武侠
+    | "xianxia" // 仙侠
+    | "xuanhuan" // 玄幻
     | "other";
 
 /** 小说语言 */
@@ -34,12 +34,12 @@ export type NovelLanguage = "zh-CN" | "en-US" | "ja-JP";
 
 /** 写作风格 */
 export type WritingStyle =
-    | "literary"      // 文学性
-    | "popular"       // 通俗
-    | "suspenseful"   // 悬疑
-    | "humorous"      // 幽默
-    | "poetic"        // 诗意
-    | "concise";      // 简洁
+    | "literary" // 文学性
+    | "popular" // 通俗
+    | "suspenseful" // 悬疑
+    | "humorous" // 幽默
+    | "poetic" // 诗意
+    | "concise"; // 简洁
 
 /** 书籍元数据 */
 export interface NovelMetadata {
@@ -58,12 +58,12 @@ export interface NovelMetadata {
 
 /** 创意想法 */
 export interface NovelIdea {
-    premise: string;          // 核心前提/概念
-    theme: string;            // 主题
-    setting: string;          // 背景设定
-    conflict: string;         // 核心冲突
-    targetAudience?: string;  // 目标读者
-    inspiration?: string;     // 灵感来源
+    premise: string; // 核心前提/概念
+    theme: string; // 主题
+    setting: string; // 背景设定
+    conflict: string; // 核心冲突
+    targetAudience?: string; // 目标读者
+    inspiration?: string; // 灵感来源
 }
 
 /** 角色 */
@@ -77,8 +77,8 @@ export interface NovelCharacter {
     personality: string;
     background: string;
     motivation: string;
-    arc?: string;            // 角色成长弧线
-    relationships?: string;  // 与其他角色的关系
+    arc?: string; // 角色成长弧线
+    relationships?: string; // 与其他角色的关系
 }
 
 /** 世界观/设定 */
@@ -87,9 +87,9 @@ export interface WorldSetting {
     geography?: string;
     history?: string;
     society?: string;
-    magic?: string;         // 魔法/力量体系
+    magic?: string; // 魔法/力量体系
     technology?: string;
-    rules?: string[];       // 世界规则
+    rules?: string[]; // 世界规则
 }
 
 /** 章节大纲 */
@@ -99,14 +99,14 @@ export interface ChapterOutline {
     title: string;
     summary: string;
     keyEvents: string[];
-    characters: string[];    // 出场角色 ID
+    characters: string[]; // 出场角色 ID
     wordCountTarget?: number;
 }
 
 /** 章节内容 */
 export interface NovelChapter {
     id: string;
-    outlineId: string;       // 关联的大纲 ID
+    outlineId: string; // 关联的大纲 ID
     order: number;
     title: string;
     content: string;
@@ -163,8 +163,15 @@ const [state, setState] = makePersisted(
         projects: [],
         currentProjectId: null,
     }),
-    { name: "novel-projects" }
+    { name: "novel-projects" },
 );
+
+function editProject(id: string, change: (project: NovelProject) => void) {
+    setState((draft) => {
+        const project = draft.projects.find((p) => p.id === id);
+        if (project) change(project);
+    });
+}
 
 // ============ 项目管理 ============
 
@@ -198,10 +205,18 @@ export function createProject(options?: {
         writingStyle: "popular",
     };
 
-    setState("projects", (projects) => [...projects, project]);
-    setState("currentProjectId", id);
+    setState((draft) => {
+        draft.projects.push(project);
+        draft.currentProjectId = id;
+    });
 
     return id;
+}
+
+/** 异步生成结束时核对项目和原稿，避免把旧结果写入新版本。 */
+export function guardNovelDraft(project: NovelProject) {
+    const before = JSON.stringify(project);
+    return () => JSON.stringify(getCurrentProject()) === before;
 }
 
 /** 获取当前项目 */
@@ -217,7 +232,10 @@ export function getProject(id: string): NovelProject | null {
 
 /** 设置当前项目 */
 export function setCurrentProject(id: string): void {
-    setState("currentProjectId", id);
+    setState((draft) => {
+        if (draft.projects.some((p) => p.id === id))
+            draft.currentProjectId = id;
+    });
 }
 
 /** 更新项目 */
@@ -229,51 +247,48 @@ export function updateProject(
         status?: NovelProject["status"];
         writingStyle?: WritingStyle;
         worldSetting?: WorldSetting;
-    }
+    },
 ): void {
-    setState(
-        "projects",
-        (p) => p.id === id,
-        produce((project) => {
-            if (updates.metadata) {
-                Object.assign(project.metadata, updates.metadata);
-                project.metadata.updatedAt = Date.now();
-            }
-            if (updates.idea) {
-                Object.assign(project.idea, updates.idea);
-            }
-            if (updates.status) {
-                project.status = updates.status;
-            }
-            if (updates.writingStyle) {
-                project.writingStyle = updates.writingStyle;
-            }
-            if (updates.worldSetting) {
-                project.worldSetting = updates.worldSetting;
-            }
-        })
-    );
+    editProject(id, (project) => {
+        if (updates.metadata) {
+            Object.assign(project.metadata, updates.metadata);
+            project.metadata.updatedAt = Date.now();
+        }
+        if (updates.idea) {
+            Object.assign(project.idea, updates.idea);
+        }
+        if (updates.status) {
+            project.status = updates.status;
+        }
+        if (updates.writingStyle) {
+            project.writingStyle = updates.writingStyle;
+        }
+        if (updates.worldSetting) {
+            project.worldSetting = updates.worldSetting;
+        }
+    });
 }
 
 /** 删除项目 */
 export function deleteProject(id: string): void {
-    setState("projects", (projects) => projects.filter((p) => p.id !== id));
-    if (state.currentProjectId === id) {
-        setState("currentProjectId", state.projects[0]?.id || null);
-    }
+    setState((draft) => {
+        draft.projects = draft.projects.filter((p) => p.id !== id);
+        if (draft.currentProjectId === id)
+            draft.currentProjectId = draft.projects[0]?.id ?? null;
+    });
 }
 
 // ============ 角色管理 ============
 
 /** 添加角色 */
-export function addCharacter(projectId: string, character: Omit<NovelCharacter, "id">): string {
+export function addCharacter(
+    projectId: string,
+    character: Omit<NovelCharacter, "id">,
+): string {
     const id = nanoid();
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "characters",
-        (chars) => [...chars, { ...character, id }]
-    );
+    editProject(projectId, (project) => {
+        project.characters.push({ ...character, id });
+    });
     return id;
 }
 
@@ -281,45 +296,35 @@ export function addCharacter(projectId: string, character: Omit<NovelCharacter, 
 export function updateCharacter(
     projectId: string,
     characterId: string,
-    updates: Partial<Omit<NovelCharacter, "id">>
+    updates: Partial<Omit<NovelCharacter, "id">>,
 ): void {
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "characters",
-        (c) => c.id === characterId,
-        produce((character) => {
-            Object.assign(character, updates);
-        })
-    );
+    editProject(projectId, (project) => {
+        const character = project.characters.find((c) => c.id === characterId);
+        if (character) Object.assign(character, updates);
+    });
 }
 
 /** 删除角色 */
 export function deleteCharacter(projectId: string, characterId: string): void {
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "characters",
-        (chars) => chars.filter((c) => c.id !== characterId)
-    );
+    editProject(projectId, (project) => {
+        project.characters = project.characters.filter(
+            (c) => c.id !== characterId,
+        );
+    });
 }
 
 // ============ 大纲管理 ============
 
 /** 设置大纲 */
-export function setOutline(projectId: string, outline: Omit<ChapterOutline, "id">[]): void {
+export function setOutline(
+    projectId: string,
+    outline: Omit<ChapterOutline, "id">[],
+): void {
     const outlineWithIds = outline.map((o, index) => ({
         ...o,
         id: nanoid(),
         order: index + 1,
     }));
-
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "outline",
-        outlineWithIds
-    );
 
     // 同时创建对应的章节
     const chapters: NovelChapter[] = outlineWithIds.map((o) => ({
@@ -333,27 +338,17 @@ export function setOutline(projectId: string, outline: Omit<ChapterOutline, "id"
         lastModified: Date.now(),
     }));
 
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "chapters",
-        chapters
-    );
-
-    if (chapters.length > 0) {
-        setState(
-            "projects",
-            (p) => p.id === projectId,
-            "currentChapterId",
-            chapters[0].id
-        );
-    }
+    editProject(projectId, (project) => {
+        project.outline = outlineWithIds;
+        project.chapters = chapters;
+        project.currentChapterId = chapters[0]?.id ?? null;
+    });
 }
 
 /** 添加大纲条目 */
 export function addOutlineItem(
     projectId: string,
-    item: Omit<ChapterOutline, "id" | "order">
+    item: Omit<ChapterOutline, "id" | "order">,
 ): string {
     const project = getProject(projectId);
     if (!project) return "";
@@ -366,13 +361,6 @@ export function addOutlineItem(
         id,
         order,
     };
-
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "outline",
-        (outline) => [...outline, newOutline]
-    );
 
     // 创建对应章节
     const chapterId = nanoid();
@@ -387,12 +375,11 @@ export function addOutlineItem(
         lastModified: Date.now(),
     };
 
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "chapters",
-        (chapters) => [...chapters, newChapter]
-    );
+    editProject(projectId, (draft) => {
+        draft.outline.push(newOutline);
+        draft.chapters.push(newChapter);
+        draft.currentChapterId ??= newChapter.id;
+    });
 
     return id;
 }
@@ -401,29 +388,16 @@ export function addOutlineItem(
 export function updateOutlineItem(
     projectId: string,
     outlineId: string,
-    updates: Partial<Omit<ChapterOutline, "id">>
+    updates: Partial<Omit<ChapterOutline, "id">>,
 ): void {
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "outline",
-        (o) => o.id === outlineId,
-        produce((item) => {
-            Object.assign(item, updates);
-        })
-    );
-
-    // 同步更新章节标题
-    if (updates.title) {
-        setState(
-            "projects",
-            (p) => p.id === projectId,
-            "chapters",
-            (c) => c.outlineId === outlineId,
-            "title",
-            updates.title
-        );
-    }
+    editProject(projectId, (project) => {
+        const item = project.outline.find((o) => o.id === outlineId);
+        if (!item) return;
+        Object.assign(item, updates);
+        const chapter = project.chapters.find((c) => c.outlineId === outlineId);
+        if (chapter && updates.title !== undefined)
+            chapter.title = updates.title;
+    });
 }
 
 // ============ 章节管理 ============
@@ -432,56 +406,40 @@ export function updateOutlineItem(
 export function getCurrentChapter(projectId: string): NovelChapter | null {
     const project = getProject(projectId);
     if (!project || !project.currentChapterId) return null;
-    return project.chapters.find((c) => c.id === project.currentChapterId) || null;
+    return (
+        project.chapters.find((c) => c.id === project.currentChapterId) || null
+    );
 }
 
 /** 设置当前章节 */
 export function setCurrentChapter(projectId: string, chapterId: string): void {
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "currentChapterId",
-        chapterId
-    );
+    editProject(projectId, (project) => {
+        if (project.chapters.some((c) => c.id === chapterId))
+            project.currentChapterId = chapterId;
+    });
 }
 
 /** 更新章节内容 */
 export function updateChapter(
     projectId: string,
     chapterId: string,
-    updates: Partial<Pick<NovelChapter, "content" | "title" | "status" | "notes">>
+    updates: Partial<
+        Pick<NovelChapter, "content" | "title" | "status" | "notes">
+    >,
 ): void {
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "chapters",
-        (c) => c.id === chapterId,
-        produce((chapter) => {
-            if (updates.content !== undefined) {
-                chapter.content = updates.content;
-                chapter.wordCount = countWords(updates.content);
-            }
-            if (updates.title !== undefined) {
-                chapter.title = updates.title;
-            }
-            if (updates.status !== undefined) {
-                chapter.status = updates.status;
-            }
-            if (updates.notes !== undefined) {
-                chapter.notes = updates.notes;
-            }
-            chapter.lastModified = Date.now();
-        })
-    );
-
-    // 更新项目修改时间
-    setState(
-        "projects",
-        (p) => p.id === projectId,
-        "metadata",
-        "updatedAt",
-        Date.now()
-    );
+    editProject(projectId, (project) => {
+        const chapter = project.chapters.find((c) => c.id === chapterId);
+        if (!chapter) return;
+        if (updates.content !== undefined) {
+            chapter.content = updates.content;
+            chapter.wordCount = countWords(updates.content);
+        }
+        if (updates.title !== undefined) chapter.title = updates.title;
+        if (updates.status !== undefined) chapter.status = updates.status;
+        if (updates.notes !== undefined) chapter.notes = updates.notes;
+        chapter.lastModified = Date.now();
+        project.metadata.updatedAt = chapter.lastModified;
+    });
 }
 
 // ============ 工具函数 ============
@@ -504,7 +462,10 @@ export function getProjectWordCount(projectId: string): number {
     const project = getProject(projectId);
     if (!project) return 0;
 
-    return project.chapters.reduce((total, chapter) => total + chapter.wordCount, 0);
+    return project.chapters.reduce(
+        (total, chapter) => total + chapter.wordCount,
+        0,
+    );
 }
 
 /** 获取项目进度 */
@@ -516,15 +477,21 @@ export function getProjectProgress(projectId: string): {
 } {
     const project = getProject(projectId);
     if (!project) {
-        return { completedChapters: 0, totalChapters: 0, totalWords: 0, percentage: 0 };
+        return {
+            completedChapters: 0,
+            totalChapters: 0,
+            totalWords: 0,
+            percentage: 0,
+        };
     }
 
     const completedChapters = project.chapters.filter(
-        (c) => c.status === "final" || c.status === "revision"
+        (c) => c.status === "final" || c.status === "revision",
     ).length;
     const totalChapters = project.chapters.length;
     const totalWords = getProjectWordCount(projectId);
-    const percentage = totalChapters > 0 ? (completedChapters / totalChapters) * 100 : 0;
+    const percentage =
+        totalChapters > 0 ? (completedChapters / totalChapters) * 100 : 0;
 
     return { completedChapters, totalChapters, totalWords, percentage };
 }
@@ -532,7 +499,7 @@ export function getProjectProgress(projectId: string): {
 /** 获取所有项目（按更新时间排序） */
 export function getAllProjects(): NovelProject[] {
     return [...state.projects].sort(
-        (a, b) => b.metadata.updatedAt - a.metadata.updatedAt
+        (a, b) => b.metadata.updatedAt - a.metadata.updatedAt,
     );
 }
 

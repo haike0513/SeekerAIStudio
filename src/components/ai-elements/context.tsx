@@ -43,11 +43,11 @@ const useContextValue = () => {
   return context;
 };
 
-export type ContextProps = JSX.HTMLAttributes<HTMLDivElement> & ContextSchema;
+export type ContextProps = import("@/components/ui/hover-card").HoverCardProps & ContextSchema;
 
 export const Context: Component<ContextProps> = (props) => {
   const { usedTokens, maxTokens, usage, modelId, ...rest } = props;
-  const [, otherProps] = splitProps(rest, ["class", "children"]);
+  const [, otherProps] = splitProps(rest, ["children"]);
 
   return (
     <ContextContext
@@ -100,7 +100,7 @@ const ContextIcon: Component = () => {
         stroke-dashoffset={dashOffset}
         stroke-linecap="round"
         stroke-width={ICON_STROKE_WIDTH}
-        style={{ transformOrigin: "center", transform: "rotate(-90deg)" }}
+        style={{ "transform-origin": "center", transform: "rotate(-90deg)" }}
       />
     </svg>
   );
@@ -121,7 +121,7 @@ export const ContextTrigger: Component<ContextTriggerProps> = (props) => {
   const [, rest] = splitProps(props, ["children"]);
 
   return (
-    <HoverCardTrigger asChild>
+    <HoverCardTrigger as="span">
       {props.children ?? (
         <Button type="button" variant="ghost" {...rest}>
           <span class="font-medium text-muted-foreground">
@@ -134,7 +134,7 @@ export const ContextTrigger: Component<ContextTriggerProps> = (props) => {
   );
 };
 
-export type ContextContentProps = JSX.HTMLAttributes<HTMLDivElement>;
+export type ContextContentProps = import("@/components/ui/hover-card").HoverCardContentProps;
 
 export const ContextContent: Component<ContextContentProps> = (props) => {
   const [, rest] = splitProps(props, ["class"]);

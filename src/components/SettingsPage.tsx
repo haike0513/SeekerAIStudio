@@ -9,6 +9,7 @@ import { onMount } from "@/lib/solid-compat";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SeekerSwitch } from "@/components/SeekerSwitch";
+import StudioIcon from "@/components/StudioIcon";
 import { useI18n, type Language } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
 import { useFeatures, type FeatureId } from "@/lib/features";
@@ -44,7 +45,6 @@ import {
   Upload,
   Trash2,
   RotateCcw,
-  Sparkles,
   CheckCircle2,
   Terminal,
 } from "lucide-solid";
@@ -134,6 +134,8 @@ export default function SettingsPage() {
       description: t("app.settings.features.videoDescription"),
       badge: "视频",
     },
+    {id:"game",name:t("projects.game"),description:t("library.game"),badge:"HTML"},
+    {id:"ebook",name:t("projects.ebook"),description:t("library.ebook"),badge:"EPUB"},
     {
       id: "models",
       name: t("app.settings.features.models"),
@@ -606,9 +608,7 @@ export default function SettingsPage() {
           <Show when={section() === "about"}>
             <div class="rounded-3xl border bg-card/85 p-6 space-y-5">
               <div class="flex items-center gap-4">
-                <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-violet-600 text-primary-foreground shadow-lg shadow-primary/25">
-                  <Sparkles class="h-7 w-7" />
-                </div>
+                <StudioIcon class="size-14 drop-shadow-md" />
                 <div>
                   <h2 class="text-xl font-bold">Seeker AI Studio</h2>
                   <p class="text-xs text-muted-foreground mt-0.5">

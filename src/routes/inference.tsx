@@ -1,7 +1,2 @@
-/**
- * 推理面板路由页面
- */
-import InferencePanel from "@/components/InferencePanel";
-
-export default InferencePanel;
-
+// 兼容旧的推理入口，沿用当前工作流页面。
+export { default } from "./workflow";

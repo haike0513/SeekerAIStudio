@@ -1,17 +1,8 @@
 import { translator, flatten } from "@solid-primitives/i18n";
 import { makePersisted } from "@solid-primitives/storage";
 import { createSignal } from "solid-js";
-import zhCN from "./zh-CN";
-import enUS from "./en-US";
-import jaJP from "./ja-JP";
-
-export type Language = "zh-CN" | "en-US" | "ja-JP";
-
-const dict = {
-  "zh-CN": zhCN,
-  "en-US": enUS,
-  "ja-JP": jaJP,
-};
+import { dict, type Language } from "./dictionaries";
+export type { Language } from "./dictionaries";
 
 const defaultLang: Language = "zh-CN";
 

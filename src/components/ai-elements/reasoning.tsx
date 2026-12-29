@@ -1,11 +1,11 @@
 import type { JSX } from "@solidjs/web";
-import { onMount, splitProps } from "@/lib/solid-compat";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Reasoning 组件（SolidJS 版本）
  * 用于显示 AI 的推理过程
  */
 
-import { type Component, type Accessor, createContext, useContext, createSignal, createTrackedEffect, onCleanup, Show } from "solid-js";
+import { type Component, type Accessor, createContext, useContext, createSignal, createTrackedEffect, onCleanup } from "solid-js";
 import {
   Collapsible,
   CollapsibleContent,
@@ -32,7 +32,7 @@ export const useReasoning = () => {
   return context;
 };
 
-export type ReasoningProps = JSX.HTMLAttributes<HTMLDivElement> & {
+export type ReasoningProps = import("@/components/ui/collapsible").CollapsibleProps & {
   isStreaming?: boolean;
   open?: boolean;
   defaultOpen?: boolean;
@@ -109,7 +109,7 @@ export const Reasoning: Component<ReasoningProps> = (props) => {
   );
 };
 
-export type ReasoningTriggerProps = JSX.HTMLAttributes<HTMLButtonElement> & {
+export type ReasoningTriggerProps = import("@/components/ui/collapsible").CollapsibleTriggerProps & {
   getThinkingMessage?: (isStreaming: boolean, duration?: number) => JSX.Element;
 };
 
@@ -153,7 +153,7 @@ export const ReasoningTrigger: Component<ReasoningTriggerProps> = (props) => {
   );
 };
 
-export type ReasoningContentProps = JSX.HTMLAttributes<HTMLDivElement> & {
+export type ReasoningContentProps = import("@/components/ui/collapsible").CollapsibleContentProps & {
   children: string;
 };
 

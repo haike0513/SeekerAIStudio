@@ -50,7 +50,6 @@ const getStatusBadge = (status: ToolUIPart["state"]) => {
   const labels: Record<ToolUIPart["state"], string> = {
     "input-streaming": "Pending",
     "input-available": "Running",
-    // @ts-expect-error state only available in AI SDK v6
     "approval-requested": "Awaiting Approval",
     "approval-responded": "Responded",
     "output-available": "Completed",
@@ -61,7 +60,6 @@ const getStatusBadge = (status: ToolUIPart["state"]) => {
   const icons: Record<ToolUIPart["state"], JSX.Element> = {
     "input-streaming": <Circle size={16} />,
     "input-available": <Clock size={16} class="animate-pulse" />,
-    // @ts-expect-error state only available in AI SDK v6
     "approval-requested": <Clock size={16} class="text-yellow-600" />,
     "approval-responded": <CheckCircle size={16} class="text-blue-600" />,
     "output-available": <CheckCircle size={16} class="text-green-600" />,

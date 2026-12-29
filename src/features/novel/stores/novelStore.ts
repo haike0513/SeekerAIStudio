@@ -1,4 +1,4 @@
-import { createCompatStore as createStore, produce } from "@/lib/solid-compat";
+import { createStore } from "solid-js";
 import { nanoid } from "nanoid";
 
 export interface BookMetadata {
@@ -85,27 +85,23 @@ export const useNovelStore = () => {
     const activeChapter = () => state.chapters.find((c) => c.id === state.activeChapterId) || null;
 
     const setActiveChapter = (id: string) => {
-        setState("activeChapterId", id);
+        setState(draft => { draft.activeChapterId = id; });
     };
 
     const updateChapterContent = (id: string, content: string) => {
-        setState(
-            "chapters",
-            (c) => c.id === id,
-            produce((chapter) => {
-                chapter.content = content;
-                chapter.lastModified = Date.now();
-            })
-        );
+        setState(draft => {
+            const chapter = draft.chapters.find(c => c.id === id);
+            if (!chapter) return;
+            chapter.content = content;
+            chapter.lastModified = Date.now();
+        });
     };
     
     const updateChapterTitle = (id: string, title: string) => {
-        setState(
-            "chapters",
-            (c) => c.id === id,
-            "title",
-            title
-        );
+        setState(draft => {
+            const chapter = draft.chapters.find(c => c.id === id);
+            if (chapter) chapter.title = title;
+        });
     };
 
     const addChapter = () => {
@@ -117,19 +113,21 @@ export const useNovelStore = () => {
             content: "",
             lastModified: Date.now(),
         };
-        setState("chapters", [...state.chapters, newChapter]);
-        setActiveChapter(newChapter.id);
+        setState(draft => {
+            draft.chapters.push(newChapter);
+            draft.activeChapterId = newChapter.id;
+        });
     };
 
     const deleteChapter = (id: string) => {
-        setState("chapters", (chapters) => chapters.filter((c) => c.id !== id));
-        if (state.activeChapterId === id) {
-             setState("activeChapterId", state.chapters[0]?.id || null);
-        }
+        setState(draft => {
+            draft.chapters = draft.chapters.filter(c => c.id !== id);
+            if (draft.activeChapterId === id) draft.activeChapterId = draft.chapters[0]?.id ?? null;
+        });
     };
     
     const addCharacter = (character: Omit<Character, "id">) => {
-        setState("characters", [...state.characters, { ...character, id: nanoid() }]);
+        setState(draft => { draft.characters.push({ ...character, id: nanoid() }); });
     }
 
   return {

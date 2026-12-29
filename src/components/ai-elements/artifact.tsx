@@ -47,7 +47,7 @@ export const ArtifactHeader: Component<ArtifactHeaderProps> = (props) => {
   );
 };
 
-export type ArtifactCloseProps = JSX.ButtonHTMLAttributes<HTMLButtonElement>;
+export type ArtifactCloseProps = import("@/components/ui/button").ButtonProps;
 
 export const ArtifactClose: Component<ArtifactCloseProps> = (props) => {
   const [, rest] = splitProps(props, ["class", "children", "size", "variant"]);
@@ -125,7 +125,7 @@ export const ArtifactAction: Component<ArtifactActionProps> = (props) => {
   if (props.tooltip) {
     return (
       <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipTrigger as="span">{button}</TooltipTrigger>
         <TooltipContent>
           <p>{props.tooltip}</p>
         </TooltipContent>

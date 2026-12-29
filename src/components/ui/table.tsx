@@ -1,5 +1,5 @@
 import { splitProps } from "@/lib/solid-compat";
-import type { ComponentProps } from "solid-js";
+import type { ComponentProps } from "@solidjs/web";
 
 
 import { cx } from "@/lib/cva"

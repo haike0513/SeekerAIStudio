@@ -1,4 +1,3 @@
-import type { JSX } from "@solidjs/web";
 /**
  * Connection 组件（SolidJS 版本）
  * 用于显示连接线（需要 ReactFlow）
@@ -21,7 +20,6 @@ const HALF = 0.5;
 export const Connection: Component<ConnectionProps> = (props) => {
   const { fromX, fromY, toX, toY } = props;
   const midX = fromX + (toX - fromX) * HALF;
-  const midY = fromY + (toY - fromY) * HALF;
   const path = `M${fromX},${fromY} C ${midX},${fromY} ${midX},${toY} ${toX},${toY}`;
 
   return (
