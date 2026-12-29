@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Confirmation 组件（SolidJS 版本）
  * 用于工具调用的确认和批准
  */
 
-import { type Component, type JSX, createContext, useContext, Show, splitProps } from "solid-js";
+import { type Component, createContext, useContext, Show } from "solid-js";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -64,11 +66,11 @@ export const Confirmation: Component<ConfirmationProps> = (props) => {
   }
 
   return (
-    <ConfirmationContext.Provider value={{ approval: props.approval, state: props.state }}>
+    <ConfirmationContext value={{ approval: props.approval, state: props.state }}>
       <Alert class={cn("flex flex-col gap-2", props.class)} {...rest}>
         {props.children}
       </Alert>
-    </ConfirmationContext.Provider>
+    </ConfirmationContext>
   );
 };
 

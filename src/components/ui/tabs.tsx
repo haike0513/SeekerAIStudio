@@ -1,5 +1,6 @@
-import type { ComponentProps, ValidComponent } from "solid-js"
-import { splitProps } from "solid-js"
+import { splitProps } from "@/lib/solid-compat";
+import type { ComponentProps, ValidComponent } from "solid-js";
+
 import { Tabs as TabsPrimitive } from "@kobalte/core/tabs"
 
 import { cx } from "@/lib/cva"

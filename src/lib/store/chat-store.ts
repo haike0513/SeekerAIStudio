@@ -4,7 +4,7 @@
  * 负责管理聊天会话和消息的持久化存储
  */
 
-import { createStore } from "solid-js/store";
+import { createCompatStore as createStore } from "@/lib/solid-compat";
 import { makePersisted } from "@solid-primitives/storage";
 import { nanoid } from "nanoid";
 

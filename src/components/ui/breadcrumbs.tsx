@@ -1,5 +1,6 @@
-import type { VoidProps } from "solid-js"
-import { splitProps, type ComponentProps, type ValidComponent } from "solid-js"
+import { splitProps } from "@/lib/solid-compat";
+import type { VoidProps } from "solid-js";
+import { type ComponentProps, type ValidComponent } from "solid-js";
 import { Breadcrumbs as BreadcrumbsPrimitive } from "@kobalte/core/breadcrumbs"
 
 import { cx } from "@/lib/cva"

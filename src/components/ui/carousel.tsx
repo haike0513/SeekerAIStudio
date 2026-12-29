@@ -1,20 +1,7 @@
-﻿import type {
-  Accessor,
-  ComponentProps,
-  Setter,
-  ValidComponent,
-  VoidProps,
-} from "solid-js"
-import {
-  createContext,
-  createEffect,
-  mergeProps,
-  onCleanup,
-  onMount,
-  splitProps,
-  useContext,
-} from "solid-js"
-import { createStore } from "solid-js/store"
+import { mergeProps, onMount, splitProps } from "@/lib/solid-compat";
+﻿import type { Accessor, ComponentProps, Setter, ValidComponent, VoidProps } from "solid-js";
+import { createContext, createTrackedEffect, onCleanup, useContext } from "solid-js";
+import { createStore } from "solid-js";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic"
 import type { CreateEmblaCarouselType } from "embla-carousel-solid"
 import createEmblaCarousel from "embla-carousel-solid"
@@ -120,7 +107,7 @@ export const Carousel = (props: CarouselProps) => {
     merge.setAPI(api)
   })
 
-  createEffect(() => {
+  createTrackedEffect(() => {
     if (!api()) return
     onSelect(api)
     api()!.on("reInit", (api) => {
@@ -162,7 +149,7 @@ export const Carousel = (props: CarouselProps) => {
   }
 
   return (
-    <CarouselContext.Provider value={value}>
+    <CarouselContext value={value}>
       <div
         onKeyDown={handleKeyDown}
         class={cx("relative", merge.class)}
@@ -173,7 +160,7 @@ export const Carousel = (props: CarouselProps) => {
       >
         {merge.children}
       </div>
-    </CarouselContext.Provider>
+    </CarouselContext>
   )
 }
 

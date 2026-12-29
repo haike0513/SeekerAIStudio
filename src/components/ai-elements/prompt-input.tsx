@@ -1,3 +1,5 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * PromptInput 组件（SolidJS 版本）
  * 基于 Vercel AI Elements React 版本转换
@@ -5,18 +7,7 @@
  * 注意：这是一个简化版本，包含核心功能
  */
 
-import { 
-  type Component, 
-  type JSX, 
-  createContext, 
-  useContext, 
-  createSignal, 
-  onCleanup,
-  splitProps,
-  Show,
-  For,
-  type Accessor
-} from "solid-js";
+import { type Component, createContext, useContext, createSignal, onCleanup, Show, For, type Accessor } from "solid-js";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -182,11 +173,11 @@ export function PromptInputProvider(props: PromptInputProviderProps) {
   };
 
   return (
-    <PromptInputController.Provider value={controller}>
-      <ProviderAttachmentsContext.Provider value={attachments}>
+    <PromptInputController value={controller}>
+      <ProviderAttachmentsContext value={attachments}>
         {props.children}
-      </ProviderAttachmentsContext.Provider>
-    </PromptInputController.Provider>
+      </ProviderAttachmentsContext>
+    </PromptInputController>
   );
 }
 
@@ -353,7 +344,7 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
   }
 
   return (
-    <LocalAttachmentsContext.Provider value={attachments}>
+    <LocalAttachmentsContext value={attachments}>
       <form
         class={cn("flex flex-col gap-2", props.class)}
         onSubmit={handleSubmit}
@@ -375,7 +366,7 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
         />
         {props.children}
       </form>
-    </LocalAttachmentsContext.Provider>
+    </LocalAttachmentsContext>
   );
 };
 

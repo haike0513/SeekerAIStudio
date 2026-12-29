@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Image 组件（SolidJS 版本）
  * 用于显示 AI 生成的图片
  */
 
-import { type Component, type JSX, splitProps } from "solid-js";
+import { type Component } from "solid-js";
 import { cn } from "@/lib/utils";
 import type { Experimental_GeneratedImage } from "ai";
 

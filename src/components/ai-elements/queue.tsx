@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Queue 组件（SolidJS 版本）
  * 用于显示队列/待办列表
  */
 
-import { type Component, type JSX, splitProps, Show } from "solid-js";
+import { type Component, Show } from "solid-js";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,

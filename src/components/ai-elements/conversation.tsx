@@ -1,10 +1,12 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Conversation 组件（SolidJS 版本）
  * 用于显示对话列表
  * 集成了 use-stick-to-bottom 的自动滚动功能
  */
 
-import { type Component, type JSX, createContext, useContext, Show, splitProps, createMemo } from "solid-js";
+import { type Component, createContext, useContext, Show, createMemo } from "solid-js";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ArrowDown } from "lucide-solid";
@@ -55,9 +57,9 @@ export const ConversationProvider: Component<ConversationProviderProps> = (props
   }));
 
   return (
-    <ConversationContext.Provider value={contextValue()}>
+    <ConversationContext value={contextValue()}>
       {props.children}
-    </ConversationContext.Provider>
+    </ConversationContext>
   );
 };
 
@@ -95,7 +97,7 @@ export const Conversation: Component<ConversationProps> = (props) => {
     }));
 
     return (
-      <ConversationContext.Provider value={contextValue()}>
+      <ConversationContext value={contextValue()}>
         <div
           ref={stickToBottom.scrollRef}
           class={cn("relative flex-1", props.class)}
@@ -105,7 +107,7 @@ export const Conversation: Component<ConversationProps> = (props) => {
         >
           {props.children}
         </div>
-      </ConversationContext.Provider>
+      </ConversationContext>
     );
   }
 

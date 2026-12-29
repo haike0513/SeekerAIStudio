@@ -1,4 +1,4 @@
-import { Component, Show, createSignal, createEffect } from "solid-js";
+import { Component, Show, createSignal, createTrackedEffect } from "solid-js";
 import { useNovelStore } from "../../stores/novelStore";
 import { Textarea } from "../../../../components/ui/textarea"; 
 import { Button } from "../../../../components/ui/button";
@@ -24,7 +24,7 @@ const SimpleEditor: Component<{ class?: string }> = (props) => {
   });
 
   // Watch for generation output and append it
-  createEffect(() => {
+  createTrackedEffect(() => {
     if (status() === "streaming" || status() === "submitted") {
         setIsGenerating(true);
     } else {
@@ -41,7 +41,7 @@ const SimpleEditor: Component<{ class?: string }> = (props) => {
   
   let lastAppendedLength = 0;
   
-  createEffect(() => {
+  createTrackedEffect(() => {
       const msgs = messages();
       if (msgs.length === 0) return;
       

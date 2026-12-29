@@ -86,7 +86,7 @@ async fn greet_api(Json(payload): Json<GreetRequest>) -> Result<Json<ApiResponse
 
 // 创建并启动 Axum 服务器（带停止信号）
 async fn start_axum_server_with_shutdown(
-    mut shutdown_rx: oneshot::Receiver<()>,
+    shutdown_rx: oneshot::Receiver<()>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     info!("正在启动 Axum 服务器...");
 

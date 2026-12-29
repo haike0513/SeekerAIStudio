@@ -1,215 +1,159 @@
 /**
  * Tauri 命令封装
- * 
- * 提供类型安全的 Tauri 命令调用
+ *
+ * 提供类型安全的 Tauri 3 命令调用（存储、日志、本地网关、外部 API 代理与 ComfyUI 工具接口）
  */
 
 import { invoke } from "@tauri-apps/api/core";
+
+/** 判断当前是否运行在 Tauri 桌面环境中 */
+export function isTauriRuntime(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
 
 // ============ 类型定义 ============
 
 /** 应用路径信息 */
 export interface AppPaths {
-    config: string;
-    data: string;
-    cache: string;
-    logs: string;
-    models: string;
+  config: string;
+  data: string;
+  cache: string;
+  logs: string;
+  models: string;
 }
 
 /** 文件/目录条目 */
 export interface FileEntry {
-    name: string;
-    path: string;
-    is_directory: boolean;
-    size: number;
-    modified_at?: number;
+  name: string;
+  path: string;
+  is_directory: boolean;
+  size: number;
+  modified_at?: number;
 }
 
 /** 系统信息 */
 export interface SystemInfo {
-    os: string;
-    arch: string;
-    total_memory: number;
-    available_memory: number;
-    cpu_count: number;
+  os: string;
+  arch: string;
+  total_memory: number;
+  available_memory: number;
+  cpu_count: number;
 }
 
-/** 本地模型信息 */
-export interface LocalModelInfo {
-    name: string;
-    path: string;
-    size: number;
-    model_type: string;
-    modified_time?: string;
+/** 通用 HTTP 代理请求 */
+export interface ProxyHttpRequest {
+  url: string;
+  method?: string;
+  headers?: Record<string, string>;
+  body?: unknown;
+  timeout_ms?: number;
+  response_as_base64?: boolean;
 }
 
-/** 远程模型信息 */
-export interface RemoteModelInfo {
-    id: string;
-    author: string;
-    downloads?: number;
-    likes?: number;
-    tags: string[];
-    model_type?: string;
-    files: ModelFileInfo[];
+/** 通用 HTTP 代理响应 */
+export interface ProxyHttpResponse {
+  status: number;
+  ok: boolean;
+  headers: Record<string, string>;
+  body: string;
+  is_base64: boolean;
+  elapsed_ms: number;
 }
 
-/** 模型文件信息 */
-export interface ModelFileInfo {
-    filename: string;
-    size?: number;
-    type: string;
+/** 服务连通性检测结果 */
+export interface ServiceHealthResult {
+  healthy: boolean;
+  status: number | null;
+  latency_ms: number;
+  message: string;
+  details: unknown;
+}
+
+/** ComfyUI 提交队列响应 */
+export interface ComfyUIQueuePromptResponse {
+  prompt_id: string;
+  number?: number;
+  node_errors?: Record<string, unknown>;
 }
 
 // ============ 存储命令 ============
 
 /** 获取应用路径 */
 export async function getAppPaths(): Promise<AppPaths> {
-    return invoke<AppPaths>("get_app_paths");
+  return invoke<AppPaths>("get_app_paths");
 }
 
 /** 读取文件内容 */
 export async function readFile(path: string): Promise<string> {
-    return invoke<string>("read_file", { path });
+  return invoke<string>("read_file", { path });
 }
 
 /** 写入文件内容 */
 export async function writeFile(path: string, content: string): Promise<void> {
-    return invoke("write_file", { path, content });
+  return invoke("write_file", { path, content });
 }
 
 /** 列出目录内容 */
 export async function listDirectory(path: string): Promise<FileEntry[]> {
-    return invoke<FileEntry[]>("list_directory", { path });
+  return invoke<FileEntry[]>("list_directory", { path });
 }
 
 /** 创建目录 */
 export async function createDirectory(path: string): Promise<void> {
-    return invoke("create_directory", { path });
+  return invoke("create_directory", { path });
 }
 
 /** 删除文件或目录 */
 export async function deleteFile(path: string, recursive: boolean = false): Promise<void> {
-    return invoke("delete_file", { path, recursive });
+  return invoke("delete_file", { path, recursive });
 }
 
 /** 检查文件是否存在 */
 export async function fileExists(path: string): Promise<boolean> {
-    return invoke<boolean>("file_exists", { path });
+  return invoke<boolean>("file_exists", { path });
 }
 
 /** 获取系统信息 */
 export async function getSystemInfo(): Promise<SystemInfo> {
-    return invoke<SystemInfo>("get_system_info");
+  return invoke<SystemInfo>("get_system_info");
 }
 
 /** 保存设置 */
 export async function saveSetting(key: string, value: string): Promise<void> {
-    return invoke("save_setting", { key, value });
+  return invoke("save_setting", { key, value });
 }
 
 /** 读取设置 */
 export async function getSetting(key: string, defaultValue?: string): Promise<string | null> {
-    return invoke<string | null>("get_setting", { key, defaultValue: defaultValue ?? null });
+  return invoke<string | null>("get_setting", { key, defaultValue: defaultValue ?? null });
 }
 
 /** 获取所有设置 */
 export async function getAllSettings(): Promise<Record<string, unknown>> {
-    return invoke<Record<string, unknown>>("get_all_settings");
-}
-
-// ============ 模型管理命令 ============
-
-/** 获取本地模型列表 */
-export async function getLocalModels(): Promise<LocalModelInfo[]> {
-    return invoke<LocalModelInfo[]>("get_local_models");
-}
-
-/** 获取本地 tokenizers */
-export async function getLocalTokenizers(): Promise<LocalModelInfo[]> {
-    return invoke<LocalModelInfo[]>("get_local_tokenizers");
-}
-
-/** 搜索远程模型 */
-export async function searchRemoteModels(options: {
-    query: string;
-    limit?: number;
-    model_type?: string;
-}): Promise<RemoteModelInfo[]> {
-    return invoke<RemoteModelInfo[]>("search_remote_models", options);
-}
-
-/** 下载模型 */
-export async function downloadModel(options: {
-    repo_id: string;
-    filename: string;
-    save_path?: string;
-}): Promise<string> {
-    return invoke<string>("download_model", options);
-}
-
-// ============ GGUF 推理命令 ============
-
-/** 初始化 GGUF 模型（从文件） */
-export async function initGGUFModelFromFile(modelPath: string): Promise<void> {
-    return invoke("init_gguf_model_from_file", { modelPath });
-}
-
-/** 初始化 GGUF 模型（从 Hub） */
-export async function initGGUFModelFromHub(repoId: string, filename: string): Promise<void> {
-    return invoke("init_gguf_model_from_hub", { repoId, filename });
-}
-
-/** GGUF 文本生成 */
-export async function generateGGUFText(options: {
-    prompt: string;
-    max_tokens?: number;
-    temperature?: number;
-    top_p?: number;
-    top_k?: number;
-}): Promise<string> {
-    return invoke<string>("generate_gguf_text", options);
-}
-
-/** 检查 GGUF 模型是否已加载 */
-export async function isGGUFModelLoaded(): Promise<boolean> {
-    return invoke<boolean>("is_gguf_model_loaded");
-}
-
-/** 统一推理接口 */
-export async function unifiedInference(options: {
-    prompt: string;
-    model_id?: string;
-    max_tokens?: number;
-    temperature?: number;
-    top_p?: number;
-    stream?: boolean;
-}): Promise<string> {
-    return invoke<string>("unified_inference", options);
+  return invoke<Record<string, unknown>>("get_all_settings");
 }
 
 // ============ 服务器控制命令 ============
 
 /** 服务器状态 */
 export interface ServerStatus {
-    is_running: boolean;
-    address: string | null;
+  is_running: boolean;
+  address: string | null;
 }
 
 /** 获取服务器状态 */
 export async function getServerStatus(): Promise<ServerStatus> {
-    return invoke<ServerStatus>("get_server_status");
+  return invoke<ServerStatus>("get_server_status");
 }
 
 /** 启动服务器 */
-export async function startServer(): Promise<string> {
-    return invoke<string>("start_server");
+export async function startServer(): Promise<ServerStatus> {
+  return invoke<ServerStatus>("start_server");
 }
 
 /** 停止服务器 */
-export async function stopServer(): Promise<void> {
-    return invoke("stop_server");
+export async function stopServer(): Promise<ServerStatus> {
+  return invoke<ServerStatus>("stop_server");
 }
 
 // ============ 日志命令 ============
@@ -219,43 +163,95 @@ export type LogLevel = "trace" | "debug" | "info" | "warn" | "error";
 
 /** 获取当前日志级别 */
 export async function getLogLevel(): Promise<string> {
-    return invoke<string>("get_log_level");
+  return invoke<string>("get_log_level");
 }
 
 /** 设置日志级别 */
 export async function setLogLevel(level: LogLevel): Promise<void> {
-    return invoke("set_log_level", { level });
+  return invoke("set_log_level", { level });
 }
 
-// ============ Qwen3VL 命令 ============
+// ============ 外部 API 与工具库命令 ============
 
-/** 初始化 Qwen3VL 模型 */
-export async function initQwen3VLModel(modelPath: string): Promise<void> {
-    return invoke("init_qwen3vl_model", { modelPath });
+/** 通过 Rust 端代理发起 HTTP 请求（避免 WebView CORS 限制） */
+export async function proxyHttpRequest(request: ProxyHttpRequest): Promise<ProxyHttpResponse> {
+  return invoke<ProxyHttpResponse>("proxy_http_request", { request });
 }
 
-/** 检查 Qwen3VL 模型是否已加载 */
-export async function isQwen3VLModelLoaded(): Promise<boolean> {
-    return invoke<boolean>("is_model_loaded");
+/** 检测外部 API/工具服务健康状态 */
+export async function checkServiceHealth(
+  url: string,
+  headers?: Record<string, string>,
+  timeoutMs?: number
+): Promise<ServiceHealthResult> {
+  return invoke<ServiceHealthResult>("check_service_health", {
+    url,
+    headers: headers ?? null,
+    timeoutMs: timeoutMs ?? null,
+  });
 }
 
-/** Qwen3VL 文本生成 */
-export async function generateText(prompt: string): Promise<string> {
-    return invoke<string>("generate_text", { prompt });
+/** 获取 ComfyUI 系统状态 */
+export async function comfyuiSystemStats(baseUrl: string): Promise<Record<string, unknown>> {
+  return invoke<Record<string, unknown>>("comfyui_system_stats", { baseUrl });
 }
 
-/** Qwen3VL 多模态生成 */
-export async function generateMultimodal(options: {
-    prompt: string;
-    image_path: string;
-}): Promise<string> {
-    return invoke<string>("generate_multimodal", options);
+/** 获取 ComfyUI 节点/模型定义信息 */
+export async function comfyuiObjectInfo(
+  baseUrl: string,
+  nodeClass?: string
+): Promise<Record<string, unknown>> {
+  return invoke<Record<string, unknown>>("comfyui_object_info", {
+    baseUrl,
+    nodeClass: nodeClass ?? null,
+  });
 }
 
-/** Qwen3VL 多模态生成（从字节） */
-export async function generateMultimodalFromBytes(options: {
-    prompt: string;
-    image_bytes: number[];
-}): Promise<string> {
-    return invoke<string>("generate_multimodal_from_bytes", options);
+/** 提交 ComfyUI 工作流 */
+export async function comfyuiQueuePrompt(
+  baseUrl: string,
+  prompt: Record<string, unknown>,
+  clientId?: string
+): Promise<ComfyUIQueuePromptResponse> {
+  return invoke<ComfyUIQueuePromptResponse>("comfyui_queue_prompt", {
+    baseUrl,
+    prompt,
+    clientId: clientId ?? null,
+  });
+}
+
+/** 获取 ComfyUI 任务历史 */
+export async function comfyuiGetHistory(
+  baseUrl: string,
+  promptId?: string
+): Promise<Record<string, unknown>> {
+  return invoke<Record<string, unknown>>("comfyui_get_history", {
+    baseUrl,
+    promptId: promptId ?? null,
+  });
+}
+
+/** 获取 ComfyUI 队列状态 */
+export async function comfyuiGetQueue(baseUrl: string): Promise<Record<string, unknown>> {
+  return invoke<Record<string, unknown>>("comfyui_get_queue", { baseUrl });
+}
+
+/** 中断 ComfyUI 当前任务 */
+export async function comfyuiInterrupt(baseUrl: string): Promise<void> {
+  return invoke("comfyui_interrupt", { baseUrl });
+}
+
+/** 获取 ComfyUI 输出图片（返回 data URL） */
+export async function comfyuiFetchImage(
+  baseUrl: string,
+  filename: string,
+  subfolder?: string,
+  imageType?: string
+): Promise<string> {
+  return invoke<string>("comfyui_fetch_image", {
+    baseUrl,
+    filename,
+    subfolder: subfolder ?? null,
+    imageType: imageType ?? null,
+  });
 }

@@ -1,3 +1,5 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * CodeBlock 组件（SolidJS 版本）
  * 用于显示代码块，支持语法高亮
@@ -6,7 +8,7 @@
  * 如果需要完整的语法高亮，需要安装 shiki 库
  */
 
-import { type Component, type JSX, createContext, useContext, createSignal, Show, For, splitProps } from "solid-js";
+import { type Component, createContext, useContext, createSignal, Show, For } from "solid-js";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Check, Copy } from "lucide-solid";
@@ -29,7 +31,7 @@ export const CodeBlock: Component<CodeBlockProps> = (props) => {
   const [, rest] = splitProps(props, ["class", "code", "language", "showLineNumbers", "children"]);
   
   return (
-    <CodeBlockContext.Provider value={{ code: props.code }}>
+    <CodeBlockContext value={{ code: props.code }}>
       <div
         class={cn(
           "group relative w-full overflow-hidden rounded-md border bg-background text-foreground",
@@ -64,7 +66,7 @@ export const CodeBlock: Component<CodeBlockProps> = (props) => {
           </Show>
         </div>
       </div>
-    </CodeBlockContext.Provider>
+    </CodeBlockContext>
   );
 };
 

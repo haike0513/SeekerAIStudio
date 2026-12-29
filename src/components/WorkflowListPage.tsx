@@ -2,9 +2,24 @@ import { createSignal, For, Show, createMemo } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/lib/i18n";
-import { Plus, Search, Trash2, Edit2, Calendar, FileText } from "lucide-solid";
+import { toastStore } from "@/lib/toast";
+import {
+  Plus,
+  Search,
+  Trash2,
+  Edit2,
+  Calendar,
+  GitBranch,
+  Sparkles,
+  Copy,
+  Wand2,
+  Code2,
+  BookOpen,
+  Image as ImageIcon,
+} from "lucide-solid";
 
 export interface WorkflowMetadata {
   id: string;
@@ -16,38 +31,91 @@ export interface WorkflowMetadata {
   edgeCount?: number;
 }
 
-const ITEMS_PER_PAGE = 12;
 const STORAGE_KEY = "workflows_metadata";
+
+const WORKFLOW_TEMPLATES = [
+  {
+    id: "tpl-comfy-comic",
+    name: "故事分镜 → ComfyUI 自动出图流",
+    description: "输入剧情梗概，自动拆解分镜、扩写英文绘图提示词并对接图像生成节点",
+    icon: ImageIcon,
+    badge: "ComfyUI",
+    color: "text-pink-500",
+    nodes: [
+      { id: "1", type: "input", position: { x: 60, y: 120 }, data: { label: "剧情梗概输入" } },
+      { id: "2", type: "agent", position: { x: 320, y: 120 }, data: { label: "分镜提示词扩写 Agent", systemPrompt: "将中文剧情转为 ComfyUI 高质量英文提示词" } },
+      { id: "3", type: "imageGen", position: { x: 600, y: 120 }, data: { label: "ComfyUI 图像生成" } },
+      { id: "4", type: "output", position: { x: 860, y: 120 }, data: { label: "成图输出" } },
+    ],
+    edges: [
+      { id: "e1-2", source: "1", target: "2" },
+      { id: "e2-3", source: "2", target: "3" },
+      { id: "e3-4", source: "3", target: "4" },
+    ],
+  },
+  {
+    id: "tpl-novel-pipeline",
+    name: "爆款小说章节创作流水线",
+    description: "大纲拆解 → 角色冲突检查 → 正文流式撰写 → 文风润色输出",
+    icon: BookOpen,
+    badge: "写作",
+    color: "text-amber-500",
+    nodes: [
+      { id: "1", type: "input", position: { x: 60, y: 120 }, data: { label: "章节核心设定" } },
+      { id: "2", type: "agent", position: { x: 320, y: 80 }, data: { label: "大纲与爽点策划" } },
+      { id: "3", type: "agent", position: { x: 580, y: 140 }, data: { label: "正文扩写与润色" } },
+      { id: "4", type: "output", position: { x: 840, y: 120 }, data: { label: "最终章节" } },
+    ],
+    edges: [
+      { id: "e1-2", source: "1", target: "2" },
+      { id: "e2-3", source: "2", target: "3" },
+      { id: "e3-4", source: "3", target: "4" },
+    ],
+  },
+  {
+    id: "tpl-code-review",
+    name: "自动化代码审查与重构 Agent",
+    description: "静态风险诊断 → 性能瓶颈分析 → 生成重构补丁与单元测试",
+    icon: Code2,
+    badge: "工程",
+    color: "text-indigo-500",
+    nodes: [
+      { id: "1", type: "input", position: { x: 60, y: 120 }, data: { label: "源代码片段" } },
+      { id: "2", type: "agent", position: { x: 330, y: 120 }, data: { label: "架构与安全审查 Agent" } },
+      { id: "3", type: "output", position: { x: 620, y: 120 }, data: { label: "重构方案输出" } },
+    ],
+    edges: [
+      { id: "e1-2", source: "1", target: "2" },
+      { id: "e2-3", source: "2", target: "3" },
+    ],
+  },
+];
 
 export default function WorkflowListPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  
+
   const [workflows, setWorkflows] = createSignal<WorkflowMetadata[]>([]);
   const [searchQuery, setSearchQuery] = createSignal("");
-  const [currentPage, setCurrentPage] = createSignal(1);
 
-  // 从 localStorage 加载工作流列表
   const loadWorkflows = () => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const data = JSON.parse(stored) as WorkflowMetadata[];
-        setWorkflows(data);
-      }
+      if (stored) setWorkflows(JSON.parse(stored));
     } catch (error) {
       console.error("加载工作流列表失败:", error);
     }
   };
-
-  // 初始化时加载
   loadWorkflows();
 
-  // 过滤后的工作流
+  const saveWorkflows = (list: WorkflowMetadata[]) => {
+    setWorkflows(list);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  };
+
   const filteredWorkflows = createMemo(() => {
     const query = searchQuery().toLowerCase().trim();
     if (!query) return workflows();
-    
     return workflows().filter(
       (w) =>
         w.name.toLowerCase().includes(query) ||
@@ -55,233 +123,188 @@ export default function WorkflowListPage() {
     );
   });
 
-  // 分页计算
-  const totalPages = createMemo(() =>
-    Math.ceil(filteredWorkflows().length / ITEMS_PER_PAGE)
-  );
-
-  const paginatedWorkflows = createMemo(() => {
-    const start = (currentPage() - 1) * ITEMS_PER_PAGE;
-    const end = start + ITEMS_PER_PAGE;
-    return filteredWorkflows().slice(start, end);
-  });
-
-  // 创建新工作流
   const handleCreateWorkflow = () => {
     const newId = `workflow-${Date.now()}`;
     const now = new Date().toISOString();
-    
     const newWorkflow: WorkflowMetadata = {
       id: newId,
       name: "未命名工作流",
-      description: "",
+      description: "空白节点编排画布",
       createdAt: now,
       updatedAt: now,
       nodeCount: 0,
       edgeCount: 0,
     };
-
-    // 保存到 localStorage
-    const updated = [newWorkflow, ...workflows()];
-    setWorkflows(updated);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-
-    // 导航到编辑页面
+    saveWorkflows([newWorkflow, ...workflows()]);
+    toastStore.success("已创建空白工作流");
     navigate(`/workflow/${newId}`);
   };
 
-  // 删除工作流
-  const handleDeleteWorkflow = (id: string, event: MouseEvent) => {
-    event.stopPropagation();
-    
-    if (!confirm("确定要删除这个工作流吗？此操作无法撤销。")) {
-      return;
-    }
-
-    // 从列表中移除
-    const updated = workflows().filter((w) => w.id !== id);
-    setWorkflows(updated);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-
-    // 删除工作流数据
-    try {
-      localStorage.removeItem(`workflow_${id}`);
-    } catch (error) {
-      console.error("删除工作流数据失败:", error);
-    }
-
-    // 如果当前页没有数据了，回到上一页
-    if (paginatedWorkflows().length === 1 && currentPage() > 1) {
-      setCurrentPage(currentPage() - 1);
-    }
+  const handleUseTemplate = (tpl: (typeof WORKFLOW_TEMPLATES)[number]) => {
+    const newId = `workflow-${Date.now()}`;
+    const now = new Date().toISOString();
+    const meta: WorkflowMetadata = {
+      id: newId,
+      name: tpl.name,
+      description: tpl.description,
+      createdAt: now,
+      updatedAt: now,
+      nodeCount: tpl.nodes.length,
+      edgeCount: tpl.edges.length,
+    };
+    saveWorkflows([meta, ...workflows()]);
+    localStorage.setItem(
+      `workflow_${newId}`,
+      JSON.stringify({ nodes: tpl.nodes, edges: tpl.edges })
+    );
+    toastStore.success(`已从模板创建「${tpl.name}」`);
+    navigate(`/workflow/${newId}`);
   };
 
-  // 编辑工作流
-  const handleEditWorkflow = (id: string) => {
-    navigate(`/workflow/${id}`);
-  };
-
-  // 格式化日期
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-
-    if (days === 0) {
-      return "今天";
-    } else if (days === 1) {
-      return "昨天";
-    } else if (days < 7) {
-      return `${days} 天前`;
-    } else {
-      return date.toLocaleDateString("zh-CN", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-    }
+  const handleDeleteWorkflow = (id: string) => {
+    saveWorkflows(workflows().filter((w) => w.id !== id));
+    localStorage.removeItem(`workflow_${id}`);
+    toastStore.info("已删除工作流");
   };
 
   return (
-    <div class="space-y-6">
-      {/* Header */}
-      <div class="flex items-center justify-between">
+    <div class="space-y-8 pb-10 studio-page-enter">
+      {/* 头部 */}
+      <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 class="text-3xl font-bold">{t("workflow.title")}</h1>
-          <p class="text-muted-foreground mt-1">{t("workflow.description")}</p>
+          <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{t("workflow.title")}</h1>
+          <p class="text-sm text-muted-foreground mt-1">
+            拖拽式多 Agent 与工具节点编排，支持从精品模板一键克隆。
+          </p>
         </div>
-        <Button onClick={handleCreateWorkflow} class="gap-2">
+        <Button
+          onClick={handleCreateWorkflow}
+          class="rounded-xl bg-gradient-to-r from-primary to-violet-600 text-primary-foreground shadow-sm shadow-primary/25 gap-1.5"
+        >
           <Plus class="h-4 w-4" />
-          {t("workflow.create")}
+          新建工作流
         </Button>
       </div>
 
-      {/* Search Bar */}
-      <div class="relative">
-        <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          type="text"
-          placeholder="搜索工作流..."
-          value={searchQuery()}
-          onInput={(e) => {
-            setSearchQuery(e.currentTarget.value);
-            setCurrentPage(1); // 重置到第一页
-          }}
-          class="pl-9"
-        />
-      </div>
-
-      {/* Workflow Grid */}
-      <Show
-        when={filteredWorkflows().length > 0}
-        fallback={
-          <Card>
-            <CardContent class="pt-6">
-              <div class="text-center py-12">
-                <FileText class="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <p class="text-muted-foreground">
-                  {searchQuery()
-                    ? "没有找到匹配的工作流"
-                    : "暂无工作流，点击上方按钮创建一个"}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        }
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <For each={paginatedWorkflows()}>
-            {(workflow) => (
-              <Card
-                class="cursor-pointer transition-all hover:shadow-md hover:border-primary/50"
-                onClick={() => handleEditWorkflow(workflow.id)}
-              >
-                <CardHeader>
-                  <div class="flex items-start justify-between">
-                    <div class="flex-1 min-w-0">
-                      <CardTitle class="text-lg truncate">{workflow.name}</CardTitle>
-                      <CardDescription class="mt-1 line-clamp-2">
-                        {workflow.description || "无描述"}
-                      </CardDescription>
-                    </div>
-                    <div class="flex gap-1 ml-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        class="h-8 w-8"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleEditWorkflow(workflow.id);
-                        }}
-                        title="编辑"
-                      >
-                        <Edit2 class="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        class="h-8 w-8 text-destructive hover:text-destructive"
-                        onClick={(e) => handleDeleteWorkflow(workflow.id, e)}
-                        title="删除"
-                      >
-                        <Trash2 class="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div class="flex items-center justify-between text-sm text-muted-foreground">
-                    <div class="flex items-center gap-4">
-                      <div class="flex items-center gap-1">
-                        <span>节点: {workflow.nodeCount || 0}</span>
+      {/* 精品模板推荐 */}
+      <section class="space-y-3">
+        <div class="flex items-center gap-2">
+          <Wand2 class="h-4 w-4 text-primary" />
+          <h2 class="text-base font-semibold">快捷模板库</h2>
+          <Badge variant="secondary" class="text-[10px]">
+            一键创建
+          </Badge>
+        </div>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <For each={WORKFLOW_TEMPLATES}>
+            {(tpl) => {
+              const Icon = tpl.icon;
+              return (
+                <div class="group rounded-2xl border bg-card/85 p-5 studio-card-hover studio-shine flex flex-col justify-between gap-4">
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <div class="flex h-9 w-9 items-center justify-center rounded-xl border bg-background shadow-2xs">
+                        <Icon class={`h-4 w-4 ${tpl.color}`} />
                       </div>
-                      <div class="flex items-center gap-1">
-                        <span>连接: {workflow.edgeCount || 0}</span>
-                      </div>
+                      <Badge variant="outline" class="text-[10px]">
+                        {tpl.badge} · {tpl.nodes.length} 节点
+                      </Badge>
                     </div>
-                    <div class="flex items-center gap-1">
-                      <Calendar class="h-3 w-3" />
-                      <span>{formatDate(workflow.updatedAt)}</span>
-                    </div>
+                    <div class="font-semibold text-sm">{tpl.name}</div>
+                    <p class="text-xs text-muted-foreground leading-relaxed">{tpl.description}</p>
                   </div>
-                </CardContent>
-              </Card>
-            )}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    class="w-full rounded-xl gap-1.5"
+                    onClick={() => handleUseTemplate(tpl)}
+                  >
+                    <Copy class="h-3.5 w-3.5" />
+                    使用此模板
+                  </Button>
+                </div>
+              );
+            }}
           </For>
         </div>
+      </section>
 
-        {/* Pagination */}
-        <Show when={totalPages() > 1}>
-          <div class="flex items-center justify-center gap-2 pt-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage() === 1}
-            >
-              上一页
-            </Button>
-            <div class="flex items-center gap-1">
-              <span class="text-sm text-muted-foreground">
-                第 {currentPage()} / {totalPages()} 页
-              </span>
-              <span class="text-sm text-muted-foreground">
-                （共 {filteredWorkflows().length} 个工作流）
-              </span>
+      {/* 我的工作流 */}
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <GitBranch class="h-4 w-4 text-primary" />
+            <h2 class="text-base font-semibold">我的工作流 ({workflows().length})</h2>
+          </div>
+          <div class="relative w-full sm:w-72">
+            <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              class="pl-9 rounded-xl bg-card/85"
+              placeholder="搜索工作流..."
+              value={searchQuery()}
+              onInput={(e) => setSearchQuery(e.currentTarget.value)}
+            />
+          </div>
+        </div>
+
+        <Show
+          when={filteredWorkflows().length > 0}
+          fallback={
+            <div class="rounded-3xl border border-dashed bg-card/55 py-14 text-center space-y-2">
+              <Sparkles class="mx-auto h-7 w-7 text-primary/70" />
+              <div class="text-sm font-medium">还没有创建工作流</div>
+              <p class="text-xs text-muted-foreground">
+                可以从上方模板一键开始，或点击右上角创建空白画布
+              </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages(), p + 1))}
-              disabled={currentPage() === totalPages()}
-            >
-              下一页
-            </Button>
+          }
+        >
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <For each={filteredWorkflows()}>
+              {(wf) => (
+                <Card class="rounded-2xl studio-card-hover flex flex-col justify-between">
+                  <CardHeader class="pb-3">
+                    <div class="flex items-start justify-between gap-2">
+                      <CardTitle class="text-base truncate">{wf.name}</CardTitle>
+                      <Badge variant="secondary" class="text-[10px] shrink-0">
+                        {wf.nodeCount || 0} 节点
+                      </Badge>
+                    </div>
+                    <CardDescription class="line-clamp-2 text-xs">
+                      {wf.description || "暂无描述"}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent class="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
+                    <span class="inline-flex items-center gap-1">
+                      <Calendar class="h-3 w-3" />
+                      {new Date(wf.updatedAt).toLocaleDateString("zh-CN")}
+                    </span>
+                    <div class="flex items-center gap-1">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        class="h-7 w-7 rounded-lg text-destructive hover:text-destructive"
+                        onClick={() => handleDeleteWorkflow(wf.id)}
+                      >
+                        <Trash2 class="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        class="h-7 rounded-lg gap-1 text-xs"
+                        onClick={() => navigate(`/workflow/${wf.id}`)}
+                      >
+                        <Edit2 class="h-3 w-3" />
+                        编辑
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </For>
           </div>
         </Show>
-      </Show>
+      </section>
     </div>
   );
 }
-

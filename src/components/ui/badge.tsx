@@ -1,5 +1,6 @@
-﻿import type { ComponentProps, ValidComponent } from "solid-js"
-import { splitProps } from "solid-js"
+import { splitProps } from "@/lib/solid-compat";
+﻿import type { ComponentProps, ValidComponent } from "solid-js";
+
 import { Badge as BadgePrimitive } from "@kobalte/core/badge"
 import type { VariantProps } from "cva"
 

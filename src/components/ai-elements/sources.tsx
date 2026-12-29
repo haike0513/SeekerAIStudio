@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Sources 组件（SolidJS 版本）
  * 用于显示引用的来源
  */
 
-import { type Component, type JSX, splitProps } from "solid-js";
+import { type Component } from "solid-js";
 import {
   Collapsible,
   CollapsibleContent,

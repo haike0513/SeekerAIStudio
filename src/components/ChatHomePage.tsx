@@ -1,324 +1,414 @@
 /**
- * 聊天首页
- * 默认展示页面，包含推荐内容和输入框
- * 用户输入并提交后创建新session并跳转
+ * Seeker AI Studio 创作工作台首页
+ * 集成了聚焦式对话输入、快捷模型/工具状态栏、多模态创作工坊入口与最近会话续聊
  */
 
-import { createSignal, createEffect, For, Show } from "solid-js";
+import { createSignal, createMemo, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { useSessions } from "@/lib/solidjs/use-sessions";
-import {
-  PromptInput,
-  PromptInputProvider,
-  usePromptInputController,
-  PromptInputBody,
-  PromptInputTextarea,
-  PromptInputSubmit,
-} from "@/components/ai-elements/prompt-input";
+import { modelStore, setDefaultModel } from "@/lib/store";
+import { galleryStore } from "@/lib/store/gallery-store";
+import { toolStore } from "@/lib/tools";
+import { AI_ROLES } from "@/lib/ai";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Sparkles, FileText, Code, Search, History, User } from "lucide-solid";
-import { cn } from "@/lib/utils";
-import { ChatHistoryList } from "@/components/ChatHistoryList";
-import { AI_ROLES, getDefaultRole, type AIRole } from "@/lib/ai/roles";
-import { useI18n } from "@/lib/i18n";
+  Sparkles,
+  Send,
+  Book,
+  Palette,
+  Music,
+  Film,
+  GitBranch,
+  Database,
+  ArrowUpRight,
+  Clock,
+  Cpu,
+  Wand2,
+  MessageSquare,
+} from "lucide-solid";
 
-// 推荐内容示例
-const RECOMMENDATIONS = [
+const QUICK_PROMPTS = [
   {
-    icon: Sparkles,
-    title: "创意写作",
-    description: "帮我写一个关于未来科技的故事",
-    prompt: "帮我写一个关于未来科技的故事",
+    title: "构思赛博朋克短篇大纲",
+    prompt: "帮我构思一个 2000 字赛博朋克题材悬疑短篇小说的大纲，包含主角设定、核心冲突和三幕反转。",
+    tag: "写作",
   },
   {
-    icon: Code,
-    title: "代码生成",
-    description: "用TypeScript实现一个二分查找算法",
-    prompt: "用TypeScript实现一个二分查找算法",
+    title: "生成 ComfyUI 动漫分镜提示词",
+    prompt: "帮我把「雨夜霓虹街角，撑着透明伞的银发少女回眸」扩写为高质量的 ComfyUI 英文正向与负向提示词。",
+    tag: "绘图",
   },
   {
-    icon: FileText,
-    title: "文档总结",
-    description: "总结一下这段文字的主要内容",
-    prompt: "总结一下这段文字的主要内容",
+    title: "设计多 Agent 自动化工作流",
+    prompt: "帮我设计一个「热点选题 → 资料提炼 → 分镜脚本 → 视觉提示词」的 4 节点 AI Agent 工作流方案。",
+    tag: "工作流",
   },
   {
-    icon: Search,
-    title: "信息查询",
-    description: "解释一下量子计算的基本原理",
-    prompt: "解释一下量子计算的基本原理",
+    title: "优化 TypeScript / Rust 代码",
+    prompt: "请作为资深全栈工程师，帮我审阅并重构一段异步流式处理代码，指出潜在并发与内存问题。",
+    tag: "编程",
   },
 ];
 
-// 模型列表（示例数据，可以从配置或 API 获取）
-const MODELS = [
-  { id: "qwen/qwen3-vl-8b", name: "Qwen3-VL 8B", provider: "qwen", chef: "Qwen", chefSlug: "qwen", providers: ["qwen"] },
-  { id: "gpt-4", name: "GPT-4", provider: "openai", chef: "OpenAI", chefSlug: "openai", providers: ["openai", "azure"] },
-  { id: "gpt-3.5-turbo", name: "GPT-3.5 Turbo", provider: "openai", chef: "OpenAI", chefSlug: "openai", providers: ["openai", "azure"] },
-  { id: "claude-3-opus", name: "Claude 3 Opus", provider: "anthropic", chef: "Anthropic", chefSlug: "anthropic", providers: ["anthropic", "azure"] },
-  { id: "claude-3-sonnet", name: "Claude 3 Sonnet", provider: "anthropic", chef: "Anthropic", chefSlug: "anthropic", providers: ["anthropic", "azure"] },
+const WORKSHOPS = [
+  {
+    id: "studio",
+    href: "/studio",
+    title: "AI 绘图工坊",
+    description: "三栏沉浸式绘画舞台，支持 LM Studio 扩写 + ComfyUI (Anima 2.9B / Z-Image) 实时出图与画廊",
+    icon: Sparkles,
+    gradient: "from-pink-500/18 via-violet-500/10 to-transparent",
+    iconColor: "text-pink-500",
+    badge: "ComfyUI",
+  },
+  {
+    id: "novel",
+    href: "/novel",
+    title: "小说工坊",
+    description: "世界观设定、角色卡片、章节大纲与长篇 AI 续写",
+    icon: Book,
+    gradient: "from-amber-500/15 via-orange-500/10 to-transparent",
+    iconColor: "text-amber-500",
+    badge: "长文本",
+  },
+  {
+    id: "workflow",
+    href: "/workflow",
+    title: "可视化工作流",
+    description: "拖拽式 Agent 节点编排，串联提示词、条件分支与工具接口",
+    icon: GitBranch,
+    gradient: "from-indigo-500/15 via-violet-500/10 to-transparent",
+    iconColor: "text-indigo-500",
+    badge: "Agent",
+  },
+  {
+    id: "comic",
+    href: "/comic",
+    title: "漫画分镜",
+    description: "分镜排版结合 ComfyUI / SD WebUI / 云端图像 API 生成",
+    icon: Palette,
+    gradient: "from-rose-500/15 via-pink-500/10 to-transparent",
+    iconColor: "text-rose-500",
+    badge: "分镜",
+  },
+  {
+    id: "audio",
+    href: "/audio",
+    title: "音频工坊",
+    description: "配音合成、音频素材整理与有声内容制作",
+    icon: Music,
+    gradient: "from-emerald-500/15 via-teal-500/10 to-transparent",
+    iconColor: "text-emerald-500",
+    badge: "音频",
+  },
+  {
+    id: "video",
+    href: "/video",
+    title: "视频工坊",
+    description: "视频分镜规划、脚本拆解与镜头素材管理",
+    icon: Film,
+    gradient: "from-sky-500/15 via-cyan-500/10 to-transparent",
+    iconColor: "text-sky-500",
+    badge: "视频",
+  },
 ];
 
 export default function ChatHomePage() {
-  const { t } = useI18n();
   const navigate = useNavigate();
-  const { createSession } = useSessions();
-  const [selectedModel] = createSignal(MODELS[0].id);
-  const [selectedRoleId, setSelectedRoleId] = createSignal<string>(getDefaultRole().id);
-  const [isHistoryOpen, setIsHistoryOpen] = createSignal(false);
-  const [prefillText, setPrefillText] = createSignal<string | null>(null);
+  const { sessions, createSession } = useSessions();
+  const [input, setInput] = createSignal("");
+  const [selectedRole, setSelectedRole] = createSignal("general");
 
-  // 获取当前选中的角色
-  const selectedRole = () => {
-    return AI_ROLES.find((r) => r.id === selectedRoleId()) || getDefaultRole();
-  };
+  const availableModels = createMemo(() => modelStore.getAllAvailableModels());
+  const currentFullModel = createMemo(() => modelStore.getDefaultFullModelId());
 
-  const handleRecommendationClick = (prompt: string) => {
-    // 将文字填入输入框，不触发发送
-    setPrefillText(prompt);
-  };
+  const recentSessions = createMemo(() =>
+    [...sessions()]
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+      .slice(0, 4)
+  );
 
-  // 处理session切换 - 路由到对应的会话页面
-  const handleSessionSelect = (sessionId: string, _session: { title: string; preview?: string }) => {
-    // 路由到对应的会话页面
-    navigate(`/chat/${sessionId}`);
-    setIsHistoryOpen(false);
-  };
+  const handleSubmit = (text?: string) => {
+    const content = (text ?? input()).trim();
+    if (!content) return;
 
-  // 处理新建session - 保持在首页
-  const handleNewSession = () => {
-    // 首页不需要做任何操作，用户可以继续在首页输入
+    const title = content.slice(0, 24) + (content.length > 24 ? "..." : "");
+    const sid = createSession(currentFullModel(), selectedRole());
+    setInput("");
+    navigate(
+      `/chat/${sid}?initialMessage=${encodeURIComponent(content)}&role=${encodeURIComponent(selectedRole())}&title=${encodeURIComponent(title)}`
+    );
   };
 
   return (
-    <PromptInputProvider>
-      <div class="flex flex-col h-[calc(100vh-2rem)] -mx-4 -my-4 lg:-mx-6 lg:-my-6 relative">
-        {/* 历史列表侧边栏 - 相对于main内容区域悬浮 */}
-        <Show when={isHistoryOpen()}>
-          <div class="absolute left-4 top-4 bottom-4 w-64 bg-card border border-border rounded-lg shadow-lg z-50">
-            <ChatHistoryList
-              currentSessionId={() => null}
-              onSessionSelect={handleSessionSelect}
-              onNewSession={handleNewSession}
-              showCollapseButton={true}
-              onCollapse={() => setIsHistoryOpen(false)}
+    <div class="space-y-8 pb-10 studio-page-enter">
+      {/* 顶部实时引擎状态条 */}
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card/75 px-4 py-2.5 backdrop-blur-md">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <Cpu class="h-3.5 w-3.5 text-primary" />
+            当前引擎
+          </span>
+          <select
+            class="h-7 rounded-lg border bg-background px-2 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+            value={currentFullModel()}
+            onChange={(e) => {
+              const parsed = modelStore.parseFullModelId(e.currentTarget.value);
+              if (parsed) setDefaultModel(parsed.providerId, parsed.modelId);
+            }}
+          >
+            <For each={availableModels()}>
+              {(item) => (
+                <option value={item.fullId}>
+                  {item.providerName} · {item.model.name}
+                </option>
+              )}
+            </For>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            href="/models"
+            class="inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-2.5 py-1 text-xs transition-colors hover:border-primary/40"
+          >
+            <span
+              class={`h-1.5 w-1.5 rounded-full ${
+                toolStore.state.comfyui.enabled ? "bg-emerald-500" : "bg-muted-foreground/40"
+              }`}
             />
-          </div>
-        </Show>
-        
-        {/* 历史按钮 - 仅在历史列表关闭时显示 */}
-        <Show when={!isHistoryOpen()}>
-          <div class="absolute top-4 left-4 z-40">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setIsHistoryOpen(true)}
-              class="shadow-sm"
-            >
-              <History size={18} />
-            </Button>
-          </div>
-        </Show>
-        
-        {/* 主内容区域 */}
-        <div class="flex-1 flex flex-col">
-          {/* 主要内容区域 */}
-          <div class="flex-1 flex flex-col items-center justify-center px-4 py-12">
-            <div class="w-full max-w-3xl space-y-8">
-            {/* 欢迎标题 */}
-            <div class="text-center space-y-4">
-              <div class="space-y-2">
-                <h1 class="text-4xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-                  AI 对话助手
-                </h1>
-                <p class="text-muted-foreground text-lg">
-                  开始对话，或选择一个推荐主题
-                </p>
-              </div>
-
-              {/* 角色选择器 */}
-              <div class="flex items-center justify-center gap-3">
-                <div class="flex items-center gap-2 text-sm text-muted-foreground">
-                  <User size={16} />
-                  <span>{t("app.settings.chat.role.title")}</span>
-                </div>
-                <Select
-                  options={AI_ROLES}
-                  value={selectedRoleId()}
-                  onChange={(value) => {
-                    // 处理 Select 可能返回对象或字符串的情况
-                    if (value === null || value === undefined) {
-                      setSelectedRoleId(getDefaultRole().id);
-                    } else {
-                      const roleId = typeof value === 'object' && 'id' in value 
-                        ? (value as any).id 
-                        : String(value);
-                      setSelectedRoleId(roleId);
-                    }
-                  }}
-                  optionValue={"id" as any}
-                  optionTextValue={"name" as any}
-                  placeholder={t("app.settings.chat.role.title")}
-                  itemComponent={(props) => {
-                    const role = props.item.rawValue as AIRole;
-                    return (
-                      <SelectItem item={props.item}>
-                        <div class="flex flex-col gap-0.5">
-                          <span class="font-medium">{role.name}</span>
-                          <span class="text-xs text-muted-foreground line-clamp-1">
-                            {role.description}
-                          </span>
-                        </div>
-                      </SelectItem>
-                    );
-                  }}
-                >
-                  <SelectTrigger class="w-[280px]">
-                    <SelectValue<AIRole>>
-                      {() => {
-                        const role = selectedRole();
-                        return (
-                          <div class="flex flex-col gap-0.5">
-                            <span class="font-medium">{role.name}</span>
-                            <span class="text-xs text-muted-foreground line-clamp-1">
-                              {role.description}
-                            </span>
-                          </div>
-                        );
-                      }}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent />
-                </Select>
-              </div>
-            </div>
-
-            {/* 推荐内容网格 */}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <For each={RECOMMENDATIONS}>
-                {(item) => (
-                  <button
-                    onClick={() => handleRecommendationClick(item.prompt)}
-                    class={cn(
-                      "group relative p-4 rounded-xl border border-border/60",
-                      "bg-background/50 backdrop-blur-sm",
-                      "hover:border-primary/50 hover:bg-primary/5",
-                      "transition-all duration-200",
-                      "text-left"
-                    )}
-                  >
-                    <div class="flex items-start gap-3">
-                      <div class="p-2 rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                        <item.icon size={20} class="text-primary" />
-                      </div>
-                      <div class="flex-1 min-w-0">
-                        <h3 class="font-semibold text-sm mb-1">{item.title}</h3>
-                        <p class="text-xs text-muted-foreground line-clamp-2">
-                          {item.description}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                )}
-              </For>
-            </div>
-          </div>
-          </div>
-
-          {/* 输入区域 - 固定在底部 */}
-          <div class="bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80 border-t">
-            <div class="max-w-3xl mx-auto w-full px-4 pt-4 pb-6">
-              <ChatHomeInput
-                prefillText={prefillText}
-                onPrefillApplied={() => setPrefillText(null)}
-                onSend={(text) => {
-                  const sessionId = createSession(selectedModel(), selectedRoleId());
-                  navigate(`/chat/${sessionId}?prompt=${encodeURIComponent(text)}`);
-                }}
-              />
-            </div>
-          </div>
+            <span>ComfyUI</span>
+          </a>
+          <a
+            href="/models"
+            class="inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-2.5 py-1 text-xs transition-colors hover:border-primary/40"
+          >
+            <span
+              class={`h-1.5 w-1.5 rounded-full ${
+                toolStore.state.sdWebui.enabled ? "bg-emerald-500" : "bg-muted-foreground/40"
+              }`}
+            />
+            <span>SD WebUI</span>
+          </a>
+          <a
+            href="/models"
+            class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+          >
+            配置 API
+            <ArrowUpRight class="h-3 w-3" />
+          </a>
         </div>
       </div>
-    </PromptInputProvider>
-  );
-}
 
-// 输入组件
-function ChatHomeInput(props: { 
-  prefillText: () => string | null;
-  onPrefillApplied: () => void;
-  onSend: (text: string) => void;
-}) {
-  const controller = usePromptInputController();
+      {/* Hero 对话启动区 */}
+      <section class="relative overflow-hidden rounded-3xl border bg-card/85 p-6 md:p-10 shadow-sm backdrop-blur-md">
+        <div class="pointer-events-none absolute -top-24 left-1/2 h-56 w-[420px] -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
 
-  // 当 prefillText 变化时，填入输入框
-  createEffect(() => {
-    const text = props.prefillText();
-    if (text !== null && text.trim()) {
-      // 先设置输入框的值
-      controller.textInput.setInput(text);
-      
-      // 延迟重置 prefillText，确保输入框已经更新
-      setTimeout(() => {
-        props.onPrefillApplied();
-      }, 0);
-      
-      // 聚焦到输入框并移动光标到末尾
-      requestAnimationFrame(() => {
-        const textarea = document.querySelector('textarea[placeholder="输入消息开始对话..."]') as HTMLTextAreaElement;
-        if (textarea) {
-          textarea.focus();
-          // 确保使用最新的文本长度
-          const currentValue = controller.textInput.value();
-          textarea.setSelectionRange(currentValue.length, currentValue.length);
-        }
-      });
-    }
-  });
+        <div class="relative mx-auto max-w-3xl space-y-6 text-center">
+          <div class="inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1 text-xs font-medium text-muted-foreground shadow-2xs">
+            <Sparkles class="h-3.5 w-3.5 text-primary" />
+            <span>多模型 API · ComfyUI 绘图 · 多模态创作工坊</span>
+          </div>
 
-  const handleSubmit = async (e: Event) => {
-    e.preventDefault();
-    const text = controller.textInput.value().trim();
-    if (!text) return;
+          <div class="space-y-2">
+            <h1 class="text-3xl font-bold tracking-tight sm:text-4xl bg-gradient-to-r from-foreground via-foreground to-primary bg-clip-text">
+              今天想创作什么？
+            </h1>
+            <p class="text-sm text-muted-foreground sm:text-base">
+              输入你的灵感开始流式对话，或直接进入下方小说、漫画、工作流等专业工坊。
+            </p>
+          </div>
 
-    props.onSend(text);
-    controller.textInput.clear();
-  };
+          {/* 角色快捷选择胶囊 */}
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            <For each={AI_ROLES.slice(0, 5)}>
+              {(role) => (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole(role.id)}
+                  class={`rounded-full px-3 py-1 text-xs font-medium transition-all ${
+                    selectedRole() === role.id
+                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30 scale-105"
+                      : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  {role.name}
+                </button>
+              )}
+            </For>
+          </div>
 
-  return (
-    <div class="relative">
-      <PromptInput
-        status="ready"
-        onSubmit={handleSubmit}
-        class="group"
-      >
-        {/* 统一的输入容器 */}
-        <div class="relative flex flex-col gap-3 rounded-2xl border border-border/60 bg-background/80 backdrop-blur-sm shadow-sm shadow-black/5 transition-all duration-300 focus-within:border-primary/60 focus-within:shadow-md focus-within:shadow-primary/10 focus-within:bg-background">
-          <PromptInputBody class="px-4 pt-4 pb-2">
-            <PromptInputTextarea
-              placeholder="输入消息开始对话..."
-              class="min-h-[60px] border-0 px-0 py-0 focus-visible:ring-0 focus-visible:ring-offset-0 resize-none"
+          {/* 聚焦流光对话输入框 */}
+          <div class="studio-glow-border rounded-2xl border bg-background/95 p-3 text-left shadow-xl shadow-primary/10">
+            <textarea
+              rows={3}
+              class="w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
+              placeholder="向 AI 提问、构思故事、编写代码或生成 ComfyUI 提示词... (Enter 发送，Shift+Enter 换行)"
+              value={input()}
+              onInput={(e) => setInput(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
             />
-          </PromptInputBody>
+            <div class="flex items-center justify-between pt-2 border-t border-border/60">
+              <div class="flex items-center gap-2 text-xs text-muted-foreground px-1">
+                <Wand2 class="h-3.5 w-3.5 text-primary" />
+                <span>按 Ctrl+K 可随时全局跳转工坊</span>
+              </div>
+              <Button
+                size="sm"
+                class="rounded-xl gap-1.5 bg-gradient-to-r from-primary to-violet-600 text-primary-foreground shadow-sm shadow-primary/25 hover:opacity-95"
+                disabled={!input().trim()}
+                onClick={() => handleSubmit()}
+              >
+                <span>开始对话</span>
+                <Send class="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
 
-          {/* 底部工具栏 */}
-          <div class="flex items-center justify-end gap-2 px-4 pb-3 pt-2.5">
-            <PromptInputSubmit
-              status="ready"
-              class="h-8 w-8 p-0 shrink-0 shadow-sm hover:shadow-md transition-shadow"
-            />
+          {/* 快捷提示词芯片 */}
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <For each={QUICK_PROMPTS}>
+              {(item) => (
+                <button
+                  type="button"
+                  onClick={() => handleSubmit(item.prompt)}
+                  class="inline-flex items-center gap-1.5 rounded-full border bg-background/75 px-3 py-1.5 text-xs text-muted-foreground transition-all hover:border-primary/40 hover:bg-accent/60 hover:text-foreground"
+                >
+                  <span class="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                    {item.tag}
+                  </span>
+                  <span>{item.title}</span>
+                </button>
+              )}
+            </For>
           </div>
         </div>
-      </PromptInput>
+      </section>
+
+      {/* 多模态创作工坊矩阵 */}
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold tracking-tight">创作工坊</h2>
+            <p class="text-xs text-muted-foreground">按创作场景选择专属工具与工作区</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <For each={WORKSHOPS}>
+            {(w) => {
+              const Icon = w.icon;
+              return (
+                <a
+                  href={w.href}
+                  class={`group relative overflow-hidden rounded-2xl border bg-card p-5 studio-card-hover studio-shine block`}
+                >
+                  <div
+                    class={`pointer-events-none absolute inset-0 bg-gradient-to-br ${w.gradient} opacity-75 transition-opacity group-hover:opacity-100`}
+                  />
+                  <div class="relative flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                      <div class="flex h-10 w-10 items-center justify-center rounded-xl border bg-background/90 shadow-2xs">
+                        <Icon class={`h-5 w-5 ${w.iconColor}`} />
+                      </div>
+                      <Badge variant="secondary" class="text-[10px] font-medium">
+                        {w.badge}
+                      </Badge>
+                    </div>
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-1 font-semibold text-foreground">
+                        <span>{w.title}</span>
+                        <ArrowUpRight class="h-3.5 w-3.5 opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0 text-primary" />
+                      </div>
+                      <p class="text-xs leading-relaxed text-muted-foreground">{w.description}</p>
+                    </div>
+                  </div>
+                </a>
+              );
+            }}
+          </For>
+        </div>
+      </section>
+
+      {/* 最近作品画廊 */}
+      <Show when={galleryStore.items.length > 0}>
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <Sparkles class="h-4 w-4 text-pink-500" />
+              <h2 class="text-base font-semibold tracking-tight">最近绘画作品</h2>
+            </div>
+            <a href="/studio" class="text-xs text-primary hover:underline">
+              进入绘图工坊
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <For each={galleryStore.items.slice(0, 4)}>
+              {(art) => (
+                <a
+                  href="/studio"
+                  class="group relative aspect-square overflow-hidden rounded-2xl border bg-card studio-card-hover block"
+                >
+                  <img
+                    src={art.imageUrl}
+                    alt={art.title}
+                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3 text-white">
+                    <div class="text-xs font-medium truncate">{art.title}</div>
+                    <div class="text-[10px] text-white/75 truncate">
+                      {art.model.replace(/^unet:/, "")}
+                    </div>
+                  </div>
+                </a>
+              )}
+            </For>
+          </div>
+        </section>
+      </Show>
+
+      {/* 最近会话快速继续 */}
+      <Show when={recentSessions().length > 0}>
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <Clock class="h-4 w-4 text-muted-foreground" />
+              <h2 class="text-base font-semibold tracking-tight">最近对话</h2>
+            </div>
+            <a href="/chat" class="text-xs text-primary hover:underline">
+              查看全部
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <For each={recentSessions()}>
+              {(session) => (
+                <a
+                  href={`/chat/${session.id}`}
+                  class="group rounded-2xl border bg-card/85 p-4 studio-card-hover flex flex-col justify-between gap-2"
+                >
+                  <div class="flex items-start gap-2">
+                    <MessageSquare class="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                    <span class="text-sm font-medium line-clamp-2 group-hover:text-primary transition-colors">
+                      {session.title || "未命名对话"}
+                    </span>
+                  </div>
+                  <div class="text-[11px] text-muted-foreground">
+                    {session.messages?.length || 0} 条消息
+                  </div>
+                </a>
+              )}
+            </For>
+          </div>
+        </section>
+      </Show>
     </div>
   );
 }
-

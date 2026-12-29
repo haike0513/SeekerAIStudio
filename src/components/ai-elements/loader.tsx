@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Loader 组件（SolidJS 版本）
  * 用于显示加载动画
  */
 
-import { type Component, type JSX, splitProps } from "solid-js";
+import { type Component } from "solid-js";
 import { cn } from "@/lib/utils";
 
 type LoaderIconProps = {

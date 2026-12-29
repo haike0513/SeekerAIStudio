@@ -1,3 +1,5 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Panel 组件（SolidJS 版本）
  * 用于显示面板（需要 ReactFlow）
@@ -6,7 +8,7 @@
  * 如果需要完整功能，需要安装 @xyflow/react
  */
 
-import { type Component, type JSX, splitProps } from "solid-js";
+import { type Component } from "solid-js";
 import { cn } from "@/lib/utils";
 
 export type PanelProps = JSX.HTMLAttributes<HTMLDivElement> & {

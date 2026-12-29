@@ -1,572 +1,644 @@
-import { createMemo, createSignal, onMount } from "solid-js";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectPortal,
-  SelectTrigger, 
-  SelectValue
-} from "@/components/ui/select";
-import { 
-  Switch, 
-  SwitchControl, 
-  SwitchInput, 
-  SwitchLabel,
-  SwitchThumb 
-} from "@/components/ui/switch";
+/**
+ * 系统设置中心 (/settings)
+ * 对标 Cursor / Cherry Studio 的 Master-Detail 左右分栏架构：
+ * 外观与语言 / 功能模块 / 本地网关与日志 / 数据备份与清理 / 关于
+ */
+
+import { createSignal, createMemo, For, Show } from "solid-js";
+import { onMount } from "@/lib/solid-compat";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { SeekerSwitch } from "@/components/SeekerSwitch";
 import { useI18n, type Language } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
 import { useFeatures, type FeatureId } from "@/lib/features";
-import { ArrowLeft } from "lucide-solid";
-import { useNavigate } from "@solidjs/router";
-import { invoke } from "@tauri-apps/api/core";
-import { Button } from "@/components/ui/button";
-import { SeekerSwitch } from "./SeekerSwitch";
+import {
+  isTauriRuntime,
+  getLogLevel,
+  setLogLevel,
+  getServerStatus,
+  startServer,
+  stopServer,
+  type LogLevel,
+  type ServerStatus,
+} from "@/lib/tauri";
+import { modelStore } from "@/lib/store";
+import { galleryStore } from "@/lib/store/gallery-store";
+import { useSessions } from "@/lib/solidjs/use-sessions";
+import { toolStore } from "@/lib/tools";
+import { toastStore } from "@/lib/toast";
+import {
+  Palette,
+  LayoutGrid,
+  Server,
+  HardDrive,
+  Info,
+  Sun,
+  Moon,
+  Monitor,
+  Globe,
+  Play,
+  Square,
+  Copy,
+  Download,
+  Upload,
+  Trash2,
+  RotateCcw,
+  Sparkles,
+  CheckCircle2,
+  Terminal,
+} from "lucide-solid";
+
+type SettingsSection = "appearance" | "features" | "system" | "data" | "about";
+
+const LOG_LEVELS: { value: LogLevel; label: string; desc: string }[] = [
+  { value: "error", label: "Error", desc: "仅记录错误" },
+  { value: "warn", label: "Warn", desc: "警告与错误" },
+  { value: "info", label: "Info", desc: "常规运行日志" },
+  { value: "debug", label: "Debug", desc: "开发调试信息" },
+  { value: "trace", label: "Trace", desc: "全量底层追踪" },
+];
 
 export default function SettingsPage() {
-  const { t } = useI18n();
-  const navigate = useNavigate();
-
-  return (
-    <div class="space-y-6">
-      {/* Header */}
-      <div class="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate("/")}
-        >
-          <ArrowLeft class="h-5 w-5" />
-        </Button>
-        <div>
-          <h1 class="text-3xl font-bold">{t("app.settings.title")}</h1>
-          <p class="text-muted-foreground">{t("app.settings.description")}</p>
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* Settings Content */}
-      <div class="space-y-6">
-        {/* Theme Settings */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("app.settings.theme.title")}</CardTitle>
-            <CardDescription>{t("app.settings.theme.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ThemeSelector />
-          </CardContent>
-        </Card>
-
-        {/* Language Settings */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("app.settings.language.title")}</CardTitle>
-            <CardDescription>{t("app.settings.language.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <LanguageSelector />
-          </CardContent>
-        </Card>
-
-        {/* Log Level Settings */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("app.settings.logging.title")}</CardTitle>
-            <CardDescription>{t("app.settings.logging.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <LogLevelSelector />
-          </CardContent>
-        </Card>
-
-        {/* Server Settings */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("app.settings.server.title")}</CardTitle>
-            <CardDescription>{t("app.settings.server.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ServerControl />
-          </CardContent>
-        </Card>
-
-        {/* Feature Modules Settings */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("app.settings.features.title")}</CardTitle>
-            <CardDescription>{t("app.settings.features.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <FeatureModulesControl />
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-function ThemeSelector() {
-  const { t } = useI18n();
+  const { t, locale: language, setLocale: setLanguage } = useI18n();
   const { theme, setTheme } = useTheme();
-  
-  // 使用 createMemo 确保 themes 响应语言变化
-  const themes = createMemo(() => [
-    { 
-      value: "light" as Theme, 
-      label: t("app.theme.light"),
-      description: t("app.settings.theme.lightDescription")
-    },
-    { 
-      value: "dark" as Theme, 
-      label: t("app.theme.dark"),
-      description: t("app.settings.theme.darkDescription")
-    },
-    { 
-      value: "auto" as Theme, 
-      label: t("app.theme.auto"),
-      description: t("app.settings.theme.autoDescription")
-    },
-  ]);
-
-  const currentTheme = createMemo(() => 
-    themes().find(t => t.value === theme()) || themes()[0]
-  );
-
-  return (
-    <div class="space-y-2">
-      <Label>{t("app.settings.theme.title")}</Label>
-      <Select
-        options={themes()}
-        value={theme()}
-        onChange={(value) => {
-          console.log("Theme onChange:", value, typeof value);
-          if (value !== null && value !== undefined) {
-            // 如果 value 是对象，提取 value 属性；否则直接使用
-            const themeValue = typeof value === 'object' && 'value' in value 
-              ? (value as any).value 
-              : value;
-            setTheme(themeValue as Theme);
-          }
-        }}
-        placeholder={t("app.settings.theme.select")}
-        optionValue={"value" as any}
-        optionTextValue={"label" as any}
-        itemComponent={(props) => {
-          const option = props.item.rawValue as unknown as { value: Theme; label: string; description: string };
-          return (
-            <SelectItem item={props.item}>
-              <div class="flex flex-col">
-                <span>{option.label}</span>
-                <span class="text-xs text-muted-foreground">{option.description}</span>
-              </div>
-            </SelectItem>
-          );
-        }}
-      >
-        <SelectTrigger class="w-full">
-          <SelectValue<Theme>>{() => 
-            currentTheme()?.label || t("app.settings.theme.select")
-          }</SelectValue>
-        </SelectTrigger>
-        <SelectPortal>
-          <SelectContent />
-        </SelectPortal>
-      </Select>
-    </div>
-  );
-}
-
-function LanguageSelector() {
-  const { t, locale, setLocale } = useI18n();
-  
-  // 使用 createMemo 确保 languages 响应语言变化
-  const languages = createMemo(() => [
-    { 
-      value: "zh-CN" as Language, 
-      label: t("app.language.zh-CN"),
-      description: t("app.language.zh-CN")
-    },
-    { 
-      value: "en-US" as Language, 
-      label: t("app.language.en-US"),
-      description: t("app.language.en-US")
-    },
-    { 
-      value: "ja-JP" as Language, 
-      label: t("app.language.ja-JP"),
-      description: t("app.language.ja-JP")
-    },
-  ]);
-
-  const currentLanguage = createMemo(() => 
-    languages().find(l => l.value === locale()) || languages()[0]
-  );
-
-  return (
-    <div class="space-y-2">
-      <Label>{t("app.settings.language.title")}</Label>
-      <Select
-        options={languages()}
-        value={locale()}
-        onChange={(value) => {
-          console.log("Language onChange:", value, typeof value);
-          if (value !== null && value !== undefined) {
-            // 如果 value 是对象，提取 value 属性；否则直接使用
-            const langValue = typeof value === 'object' && 'value' in value 
-              ? (value as any).value 
-              : value;
-            setLocale(langValue as Language);
-          }
-        }}
-        placeholder={t("app.settings.language.select")}
-        optionValue={"value" as any}
-        optionTextValue={"label" as any}
-        itemComponent={(props) => {
-          const option = props.item.rawValue as unknown as { value: Language; label: string; description: string };
-          return (
-            <SelectItem item={props.item}>
-              <div class="flex flex-col">
-                <span>{option.label}</span>
-                <span class="text-xs text-muted-foreground">{option.description}</span>
-              </div>
-            </SelectItem>
-          );
-        }}
-      >
-        <SelectTrigger class="w-full">
-          <SelectValue<Language>>{() => 
-            currentLanguage()?.label || t("app.settings.language.select")
-          }</SelectValue>
-        </SelectTrigger>
-        <SelectPortal>
-          <SelectContent />
-        </SelectPortal>
-      </Select>
-    </div>
-  );
-}
-
-type LogLevel = "trace" | "debug" | "info" | "warn" | "error";
-
-function LogLevelSelector() {
-  const { t } = useI18n();
-  const [logLevel, setLogLevel] = createSignal<LogLevel>("info");
-  const [isLoading, setIsLoading] = createSignal(false);
-
-  // 加载当前日志级别
-  onMount(async () => {
-    try {
-      const currentLevel = await invoke<LogLevel>("get_log_level");
-      setLogLevel(currentLevel);
-    } catch (error) {
-      console.error("获取日志级别失败:", error);
-    }
-  });
-
-  // 使用 createMemo 确保 log levels 响应语言变化
-  const logLevels = createMemo(() => [
-    { 
-      value: "trace" as LogLevel, 
-      label: t("app.settings.logging.trace"),
-      description: t("app.settings.logging.traceDescription")
-    },
-    { 
-      value: "debug" as LogLevel, 
-      label: t("app.settings.logging.debug"),
-      description: t("app.settings.logging.debugDescription")
-    },
-    { 
-      value: "info" as LogLevel, 
-      label: t("app.settings.logging.info"),
-      description: t("app.settings.logging.infoDescription")
-    },
-    { 
-      value: "warn" as LogLevel, 
-      label: t("app.settings.logging.warn"),
-      description: t("app.settings.logging.warnDescription")
-    },
-    { 
-      value: "error" as LogLevel, 
-      label: t("app.settings.logging.error"),
-      description: t("app.settings.logging.errorDescription")
-    },
-  ]);
-
-  const currentLogLevel = createMemo(() => 
-    logLevels().find(l => l.value === logLevel()) || logLevels()[2]
-  );
-
-  const handleSetLogLevel = async (level: LogLevel | null) => {
-    console.log("LogLevel onChange:", level, typeof level);
-    if (level === null || level === undefined) return;
-    // 如果 level 是对象，提取 value 属性；否则直接使用
-    const logLevelValue = typeof level === 'object' && 'value' in level 
-      ? (level as any).value 
-      : level;
-    setIsLoading(true);
-    try {
-      await invoke("set_log_level", { level: logLevelValue });
-      setLogLevel(logLevelValue as LogLevel);
-      console.log(t("app.settings.logging.setSuccess"));
-    } catch (error) {
-      console.error(t("app.settings.logging.setFailed"), error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <div class="space-y-2">
-      <Label>{t("app.settings.logging.title")}</Label>
-      <Select
-        options={logLevels()}
-        value={logLevel()}
-        onChange={handleSetLogLevel}
-        placeholder={t("app.settings.logging.select")}
-        optionValue={"value" as any}
-        optionTextValue={"label" as any}
-        disabled={isLoading()}
-        itemComponent={(props) => {
-          const option = props.item.rawValue as unknown as { value: LogLevel; label: string; description: string };
-          return (
-            <SelectItem item={props.item}>
-              <div class="flex flex-col">
-                <span>{option.label}</span>
-                <span class="text-xs text-muted-foreground">{option.description}</span>
-              </div>
-            </SelectItem>
-          );
-        }}
-      >
-        <SelectTrigger class="w-full">
-          <SelectValue<LogLevel>>{() => 
-            currentLogLevel()?.label || t("app.settings.logging.select")
-          }</SelectValue>
-        </SelectTrigger>
-        <SelectPortal>
-          <SelectContent />
-        </SelectPortal>
-      </Select>
-    </div>
-  );
-}
-
-interface ServerStatus {
-  is_running: boolean;
-  address: string | null;
-}
-
-function ServerControl() {
-  const { t } = useI18n();
-  const [isRunning, setIsRunning] = createSignal(false);
-  const [serverAddress, setServerAddress] = createSignal<string | null>(null);
-  const [isLoading, setIsLoading] = createSignal(false);
-
-  // 加载服务器状态
-  const loadServerStatus = async () => {
-    try {
-      const status = await invoke<ServerStatus>("get_server_status");
-      setIsRunning(status.is_running);
-      setServerAddress(status.address || null);
-    } catch (error) {
-      console.error("获取服务器状态失败:", error);
-      setIsRunning(false);
-      setServerAddress(null);
-    }
-  };
-
-  // 组件挂载时加载状态
-  onMount(() => {
-    loadServerStatus();
-  });
-
-  // 处理服务器开关切换
-  const handleServerToggle = (checked: boolean) => {
-    setIsLoading(true);
-    // 使用异步函数处理
-    (async () => {
-      try {
-        if (checked) {
-          // 启动服务器
-          const status = await invoke<ServerStatus>("start_server");
-          setIsRunning(status.is_running);
-          setServerAddress(status.address || null);
-          if (status.is_running) {
-            console.log(t("app.settings.server.startSuccess"));
-          } else {
-            console.error(t("app.settings.server.startFailed"));
-          }
-        } else {
-          // 停止服务器
-          const status = await invoke<ServerStatus>("stop_server");
-          setIsRunning(status.is_running);
-          setServerAddress(status.address || null);
-          if (!status.is_running) {
-            console.log(t("app.settings.server.stopSuccess"));
-          } else {
-            console.error(t("app.settings.server.stopFailed"));
-          }
-        }
-      } catch (error) {
-        console.error("服务器操作失败:", error);
-        // 操作失败后重新加载状态
-        await loadServerStatus();
-      } finally {
-        setIsLoading(false);
-      }
-    })();
-  };
-
-  return (
-    <div class="space-y-4">
-      <div class="space-y-2">
-        <Switch
-          checked={isRunning()}
-          onChange={handleServerToggle}
-          disabled={isLoading()}
-          class="flex items-center gap-x-2"
-        >
-          <SwitchInput />
-          <SwitchControl>
-            <SwitchThumb />
-          </SwitchControl>
-          <SwitchLabel>{t("app.settings.server.enabled")}</SwitchLabel>
-        </Switch>
-        <p class="text-sm text-muted-foreground pl-10">
-          {isRunning() 
-            ? t("app.settings.server.enabledDescription")
-            : t("app.settings.server.disabledDescription")
-          }
-        </p>
-      </div>
-
-      {isLoading() && (
-        <p class="text-sm text-muted-foreground">
-          {isRunning() 
-            ? t("app.settings.server.stopping")
-            : t("app.settings.server.starting")
-          }
-        </p>
-      )}
-
-      {isRunning() && serverAddress() && (
-        <div class="space-y-2 rounded-lg border p-3 bg-muted/50">
-          <div class="flex items-center justify-between text-sm">
-            <span class="text-muted-foreground">{t("app.settings.server.status")}:</span>
-            <span class="font-medium text-green-600 dark:text-green-400">
-              {t("app.settings.server.running")}
-            </span>
-          </div>
-          <div class="flex items-center justify-between text-sm">
-            <span class="text-muted-foreground">{t("app.settings.server.address")}:</span>
-            <span class="font-mono text-xs">{serverAddress()}</span>
-          </div>
-        </div>
-      )}
-
-      {!isRunning() && !isLoading() && (
-        <div class="space-y-2 rounded-lg border p-3 bg-muted/50">
-          <div class="flex items-center justify-between text-sm">
-            <span class="text-muted-foreground">{t("app.settings.server.status")}:</span>
-            <span class="font-medium text-muted-foreground">
-              {t("app.settings.server.stopped")}
-            </span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface FeatureModule {
-  id: FeatureId;
-  name: string;
-  description: string;
-}
-
-function FeatureModulesControl() {
-  const { t } = useI18n();
   const { enabledFeatures, toggleFeature } = useFeatures();
-  
-  // 定义所有功能模块
-  const featureModules = createMemo<FeatureModule[]>(() => [
+  const { sessions, clearAllSessions } = useSessions();
+
+  const [section, setSection] = createSignal<SettingsSection>("appearance");
+
+  // 桌面端日志与本地网关状态
+  const inTauri = isTauriRuntime();
+  const [logLevel, setLogLevelState] = createSignal<LogLevel>("info");
+  const [logLoading, setLogLoading] = createSignal(false);
+  const [serverStatus, setServerStatus] = createSignal<ServerStatus>({
+    is_running: false,
+    address: null,
+  });
+  const [serverLoading, setServerLoading] = createSignal(false);
+
+  onMount(() => {
+    if (!inTauri) return;
+    getLogLevel()
+      .then((lvl) => setLogLevelState((lvl.toLowerCase() as LogLevel) || "info"))
+      .catch(() => {});
+    getServerStatus()
+      .then((st) => setServerStatus(st))
+      .catch(() => {});
+  });
+
+  const navItems: { id: SettingsSection; label: string; icon: any; desc: string }[] = [
+    { id: "appearance", label: "外观与语言", icon: Palette, desc: "主题配色与界面语言" },
+    { id: "features", label: "功能模块", icon: LayoutGrid, desc: "按需启停工坊入口" },
+    { id: "system", label: "网关与日志", icon: Server, desc: "内置 API 服务与日志级别" },
+    { id: "data", label: "数据与备份", icon: HardDrive, desc: "导出恢复与存储清理" },
+    { id: "about", label: "关于应用", icon: Info, desc: "版本与架构信息" },
+  ];
+
+  const featureModules = createMemo<
+    { id: FeatureId; name: string; description: string; badge: string }[]
+  >(() => [
     {
-      id: "inference" as FeatureId,
-      name: t("app.settings.features.inference"),
-      description: t("app.settings.features.inferenceDescription"),
-    },
-    {
-      id: "chat" as FeatureId,
+      id: "chat",
       name: t("app.settings.features.chat"),
       description: t("app.settings.features.chatDescription"),
+      badge: "核心",
     },
     {
-      id: "workflow" as FeatureId,
+      id: "workflow",
       name: t("app.settings.features.workflow"),
       description: t("app.settings.features.workflowDescription"),
+      badge: "Agent",
     },
     {
-      id: "novel" as FeatureId,
+      id: "novel",
       name: t("app.settings.features.novel"),
       description: t("app.settings.features.novelDescription"),
+      badge: "创作",
     },
     {
-      id: "comic" as FeatureId,
+      id: "comic",
       name: t("app.settings.features.comic"),
       description: t("app.settings.features.comicDescription"),
+      badge: "绘图",
     },
     {
-      id: "audio" as FeatureId,
+      id: "audio",
       name: t("app.settings.features.audio"),
       description: t("app.settings.features.audioDescription"),
+      badge: "音频",
     },
     {
-      id: "video" as FeatureId,
+      id: "video",
       name: t("app.settings.features.video"),
       description: t("app.settings.features.videoDescription"),
+      badge: "视频",
     },
     {
-      id: "models" as FeatureId,
+      id: "models",
       name: t("app.settings.features.models"),
       description: t("app.settings.features.modelsDescription"),
+      badge: "引擎",
     },
     {
-      id: "history" as FeatureId,
+      id: "history",
       name: t("app.settings.features.history"),
       description: t("app.settings.features.historyDescription"),
+      badge: "记录",
     },
   ]);
 
+  async function handleChangeLogLevel(level: LogLevel) {
+    setLogLevelState(level);
+    if (!inTauri) {
+      toastStore.info("仅桌面端生效", "当前为浏览器预览模式");
+      return;
+    }
+    setLogLoading(true);
+    try {
+      await setLogLevel(level);
+      toastStore.success("日志级别已更新", level.toUpperCase());
+    } catch (e) {
+      toastStore.error("更新日志级别失败", String(e));
+    } finally {
+      setLogLoading(false);
+    }
+  }
+
+  async function handleToggleServer() {
+    if (!inTauri) {
+      toastStore.info("仅 Tauri 桌面端支持内置 Axum 网关");
+      return;
+    }
+    setServerLoading(true);
+    try {
+      const next = serverStatus().is_running ? await stopServer() : await startServer();
+      setServerStatus(next);
+      toastStore.success(next.is_running ? "本地 API 网关已启动" : "本地 API 网关已停止");
+    } catch (e) {
+      toastStore.error("操作失败", String(e));
+    } finally {
+      setServerLoading(false);
+    }
+  }
+
+  function handleExportBackup() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      version: "2.0",
+      theme: theme(),
+      language: language(),
+      features: enabledFeatures(),
+      models: modelStore.state,
+      tools: toolStore.state,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `seeker-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toastStore.success("配置备份已导出", "包含模型 API、ComfyUI 与界面偏好");
+  }
+
+  function handleImportBackup(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result));
+        if (data.theme) setTheme(data.theme);
+        if (data.language) setLanguage(data.language);
+        toastStore.success("配置已导入", "刷新页面后全部配置将完全生效");
+      } catch {
+        toastStore.error("导入失败", "无效的 JSON 备份文件");
+      }
+    };
+    reader.readAsText(file);
+    input.value = "";
+  }
+
   return (
-    <div class="space-y-4">
-      {featureModules().map((feature) => (
-        <div class="flex items-start justify-between gap-4 py-2">
-          <div class="flex-1 space-y-1">
-            <div class="font-medium">{feature.name}</div>
-            <div class="text-sm text-muted-foreground">{feature.description}</div>
-          </div>
-          <SeekerSwitch
-            checked={enabledFeatures()[feature.id] ?? true}
-            class="flex items-center gap-x-2"
-          />
-          <Switch
-            checked={enabledFeatures()[feature.id] ?? true}
-            onChange={(checked) => toggleFeature(feature.id, checked)}
-            class="flex items-center gap-x-2"
-          >
-            <SwitchInput />
-            <SwitchControl>
-              <SwitchThumb />
-            </SwitchControl>
-          </Switch>
+    <div class="flex h-[calc(100vh-3.25rem)] w-full overflow-hidden">
+      {/* 左侧分类导航 */}
+      <aside class="w-60 shrink-0 border-r bg-card/80 backdrop-blur-md p-3 space-y-1 overflow-y-auto">
+        <div class="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          偏好设置
         </div>
-      ))}
+        <For each={navItems}>
+          {(item) => {
+            const Icon = item.icon;
+            const active = () => section() === item.id;
+            return (
+              <button
+                type="button"
+                class={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-all ${
+                  active()
+                    ? "bg-accent text-accent-foreground shadow-2xs"
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                }`}
+                onClick={() => setSection(item.id)}
+              >
+                <Icon class={`h-4 w-4 shrink-0 ${active() ? "text-primary" : ""}`} />
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold truncate">{item.label}</div>
+                  <div class="text-[10px] text-muted-foreground truncate">{item.desc}</div>
+                </div>
+              </button>
+            );
+          }}
+        </For>
+      </aside>
+
+      {/* 右侧聚焦设置详情 */}
+      <section class="flex-1 overflow-y-auto p-6 lg:p-8">
+        <div class="mx-auto max-w-3xl space-y-6 studio-fade-up">
+          {/* 1. 外观与语言 */}
+          <Show when={section() === "appearance"}>
+            <div class="pb-4 border-b">
+              <h2 class="text-xl font-bold">外观与语言</h2>
+              <p class="text-xs text-muted-foreground mt-1">
+                自定义 Seeker Studio 的明暗主题与显示语言
+              </p>
+            </div>
+
+            {/* 可视化主题选择卡片 */}
+            <div class="rounded-2xl border bg-card/85 p-5 space-y-4">
+              <div>
+                <h3 class="text-sm font-semibold">界面主题</h3>
+                <p class="text-xs text-muted-foreground">即时切换浅色、深色或自动跟随系统</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {(
+                  [
+                    {
+                      id: "light" as Theme,
+                      label: "浅色模式",
+                      icon: Sun,
+                      previewBg: "bg-slate-100",
+                      previewCard: "bg-white border-slate-200",
+                    },
+                    {
+                      id: "dark" as Theme,
+                      label: "深色模式",
+                      icon: Moon,
+                      previewBg: "bg-slate-950",
+                      previewCard: "bg-slate-900 border-slate-800",
+                    },
+                    {
+                      id: "auto" as Theme,
+                      label: "跟随系统",
+                      icon: Monitor,
+                      previewBg: "bg-gradient-to-r from-slate-100 to-slate-900",
+                      previewCard: "bg-white/80 dark:bg-slate-900/80 border-slate-300/60",
+                    },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  const active = () => theme() === item.id;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTheme(item.id);
+                        toastStore.success(`已切换为${item.label}`);
+                      }}
+                      class={`group rounded-2xl border p-3 text-left transition-all ${
+                        active()
+                          ? "border-primary ring-2 ring-primary/20 bg-accent/40"
+                          : "hover:border-primary/40 bg-background/60"
+                      }`}
+                    >
+                      <div class={`h-16 rounded-xl p-2 mb-3 border ${item.previewBg}`}>
+                        <div class={`h-full w-full rounded-lg border p-1.5 flex gap-1.5 ${item.previewCard}`}>
+                          <div class="w-4 rounded bg-primary/30" />
+                          <div class="flex-1 space-y-1">
+                            <div class="h-2 w-2/3 rounded bg-primary/50" />
+                            <div class="h-1.5 w-1/2 rounded bg-muted-foreground/30" />
+                          </div>
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between text-xs font-medium">
+                        <span class="inline-flex items-center gap-1.5">
+                          <Icon class="h-3.5 w-3.5 text-primary" />
+                          {item.label}
+                        </span>
+                        <Show when={active()}>
+                          <CheckCircle2 class="h-3.5 w-3.5 text-primary" />
+                        </Show>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 语言选择 */}
+            <div class="rounded-2xl border bg-card/85 p-5 space-y-4">
+              <div class="flex items-center gap-2">
+                <Globe class="h-4 w-4 text-primary" />
+                <div>
+                  <h3 class="text-sm font-semibold">界面语言</h3>
+                  <p class="text-xs text-muted-foreground">选择应用菜单与提示文本的显示语言</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5">
+                {(
+                  [
+                    { code: "zh-CN" as Language, label: "简体中文", sub: "Chinese" },
+                    { code: "en-US" as Language, label: "English", sub: "US" },
+                    { code: "ja-JP" as Language, label: "日本語", sub: "Japanese" },
+                  ] as const
+                ).map((lang) => {
+                  const active = () => language() === lang.code;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLanguage(lang.code);
+                        toastStore.success("语言已切换", lang.label);
+                      }}
+                      class={`rounded-xl border px-3 py-2.5 text-left transition-all ${
+                        active()
+                          ? "border-primary bg-primary/10 text-primary font-semibold"
+                          : "bg-background/60 hover:border-primary/40"
+                      }`}
+                    >
+                      <div class="text-xs">{lang.label}</div>
+                      <div class="text-[10px] text-muted-foreground">{lang.sub}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </Show>
+
+          {/* 2. 功能模块开关 */}
+          <Show when={section() === "features"}>
+            <div class="pb-4 border-b">
+              <h2 class="text-xl font-bold">功能模块管理</h2>
+              <p class="text-xs text-muted-foreground mt-1">
+                按需启用或隐藏侧边栏的创作工坊，让工作区更专注清爽
+              </p>
+            </div>
+
+            <div class="rounded-2xl border bg-card/85 divide-y">
+              <For each={featureModules()}>
+                {(mod) => (
+                  <div class="flex items-center justify-between gap-4 px-5 py-3.5">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-medium">{mod.name}</span>
+                        <Badge variant="secondary" class="text-[10px]">
+                          {mod.badge}
+                        </Badge>
+                      </div>
+                      <p class="text-xs text-muted-foreground mt-0.5">{mod.description}</p>
+                    </div>
+                    <SeekerSwitch
+                      checked={enabledFeatures()[mod.id] ?? true}
+                      onCheckedChange={(checked) => {
+                        toggleFeature(mod.id, checked);
+                        toastStore.info(`${mod.name}已${checked ? "启用" : "隐藏"}`);
+                      }}
+                    />
+                  </div>
+                )}
+              </For>
+            </div>
+          </Show>
+
+          {/* 3. 本地网关与日志 */}
+          <Show when={section() === "system"}>
+            <div class="pb-4 border-b flex items-center justify-between">
+              <div>
+                <h2 class="text-xl font-bold">内置网关与日志</h2>
+                <p class="text-xs text-muted-foreground mt-1">
+                  管理 Rust 后端本地 Axum HTTP 服务与动态 tracing 日志级别
+                </p>
+              </div>
+              <Badge variant={inTauri ? "default" : "secondary"} class="text-xs">
+                {inTauri ? "Tauri 3 桌面运行时" : "浏览器预览模式"}
+              </Badge>
+            </div>
+
+            <div class="rounded-2xl border bg-card/85 p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="space-y-0.5">
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-semibold">内置 Axum API 服务</h3>
+                    <span
+                      class={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                        serverStatus().is_running
+                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      <span
+                        class={`h-1.5 w-1.5 rounded-full ${
+                          serverStatus().is_running ? "bg-emerald-500" : "bg-muted-foreground/40"
+                        }`}
+                      />
+                      {serverStatus().is_running ? "运行中" : "已停止"}
+                    </span>
+                  </div>
+                  <p class="text-xs text-muted-foreground">
+                    提供本地健康检查与扩展 Webhook 接入端口（默认 `http://127.0.0.1:8080`）
+                  </p>
+                </div>
+
+                <Button
+                  size="sm"
+                  variant={serverStatus().is_running ? "destructive" : "default"}
+                  class="rounded-xl gap-1.5"
+                  disabled={serverLoading()}
+                  onClick={handleToggleServer}
+                >
+                  <Show when={serverStatus().is_running} fallback={<Play class="h-3.5 w-3.5" />}>
+                    <Square class="h-3.5 w-3.5" />
+                  </Show>
+                  {serverStatus().is_running ? "停止服务" : "启动服务"}
+                </Button>
+              </div>
+
+              <Show when={serverStatus().address}>
+                {(addr) => (
+                  <div class="flex items-center justify-between rounded-xl border bg-muted/40 px-3 py-2 text-xs font-mono">
+                    <span>{addr()}</span>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 text-primary hover:underline"
+                      onClick={() => {
+                        navigator.clipboard.writeText(addr());
+                        toastStore.success("已复制服务地址");
+                      }}
+                    >
+                      <Copy class="h-3 w-3" />
+                      复制
+                    </button>
+                  </div>
+                )}
+              </Show>
+            </div>
+
+            <div class="rounded-2xl border bg-card/85 p-5 space-y-4">
+              <div class="flex items-center gap-2">
+                <Terminal class="h-4 w-4 text-primary" />
+                <div>
+                  <h3 class="text-sm font-semibold">Rust 后端日志级别</h3>
+                  <p class="text-xs text-muted-foreground">实时热重载 `tracing` 日志过滤级别，无需重启</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-5 gap-2">
+                <For each={LOG_LEVELS}>
+                  {(lvl) => {
+                    const active = () => logLevel() === lvl.value;
+                    return (
+                      <button
+                        type="button"
+                        disabled={logLoading()}
+                        onClick={() => handleChangeLogLevel(lvl.value)}
+                        class={`rounded-xl border px-2.5 py-2 text-center transition-all ${
+                          active()
+                            ? "border-primary bg-primary/10 text-primary font-semibold"
+                            : "bg-background/60 hover:border-primary/40"
+                        }`}
+                      >
+                        <div class="text-xs">{lvl.label}</div>
+                        <div class="text-[10px] text-muted-foreground mt-0.5 truncate">{lvl.desc}</div>
+                      </button>
+                    );
+                  }}
+                </For>
+              </div>
+            </div>
+          </Show>
+
+          {/* 4. 数据与备份 */}
+          <Show when={section() === "data"}>
+            <div class="pb-4 border-b">
+              <h2 class="text-xl font-bold">数据与存储管理</h2>
+              <p class="text-xs text-muted-foreground mt-1">
+                导出配置备份，或按类别安全清理本地对话与画廊缓存
+              </p>
+            </div>
+
+            {/* 本地存储概览 */}
+            <div class="grid grid-cols-3 gap-3">
+              <div class="rounded-2xl border bg-card/85 p-4">
+                <div class="text-xs text-muted-foreground">已保存对话</div>
+                <div class="text-2xl font-bold mt-1">{sessions().length}</div>
+              </div>
+              <div class="rounded-2xl border bg-card/85 p-4">
+                <div class="text-xs text-muted-foreground">画廊作品</div>
+                <div class="text-2xl font-bold mt-1">{galleryStore.items.length}</div>
+              </div>
+              <div class="rounded-2xl border bg-card/85 p-4">
+                <div class="text-xs text-muted-foreground">已配置提供商</div>
+                <div class="text-2xl font-bold mt-1">{modelStore.state.providers.length}</div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border bg-card/85 p-5 space-y-4">
+              <h3 class="text-sm font-semibold">配置导出与恢复</h3>
+              <div class="flex flex-wrap gap-3">
+                <Button variant="outline" class="rounded-xl gap-1.5" onClick={handleExportBackup}>
+                  <Download class="h-4 w-4" />
+                  导出配置备份 (.json)
+                </Button>
+                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border bg-background px-4 py-2 text-sm font-medium hover:bg-muted/60 transition-colors">
+                  <Upload class="h-4 w-4" />
+                  导入配置备份
+                  <input type="file" accept=".json" class="hidden" onChange={handleImportBackup} />
+                </label>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 space-y-3">
+              <h3 class="text-sm font-semibold text-destructive">清理与重置</h3>
+              <div class="flex flex-wrap gap-2.5">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  class="rounded-xl text-destructive border-destructive/30 hover:bg-destructive/10 gap-1.5"
+                  onClick={() => {
+                    clearAllSessions();
+                    toastStore.info("已清空全部对话历史");
+                  }}
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                  清空对话历史
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  class="rounded-xl text-destructive border-destructive/30 hover:bg-destructive/10 gap-1.5"
+                  onClick={() => {
+                    galleryStore.clearGallery();
+                    toastStore.info("已清空画廊作品记录");
+                  }}
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                  清空画廊记录
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  class="rounded-xl text-destructive border-destructive/30 hover:bg-destructive/10 gap-1.5"
+                  onClick={() => {
+                    modelStore.resetToDefaults();
+                    toastStore.info("已重置模型提供商为默认列表");
+                  }}
+                >
+                  <RotateCcw class="h-3.5 w-3.5" />
+                  重置模型配置
+                </Button>
+              </div>
+            </div>
+          </Show>
+
+          {/* 5. 关于应用 */}
+          <Show when={section() === "about"}>
+            <div class="rounded-3xl border bg-card/85 p-6 space-y-5">
+              <div class="flex items-center gap-4">
+                <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-violet-600 text-primary-foreground shadow-lg shadow-primary/25">
+                  <Sparkles class="h-7 w-7" />
+                </div>
+                <div>
+                  <h2 class="text-xl font-bold">Seeker AI Studio</h2>
+                  <p class="text-xs text-muted-foreground mt-0.5">
+                    现代化多模态 AI 桌面创作工作台 · 全面 API 化架构
+                  </p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t">
+                <div class="rounded-xl border bg-background/70 p-3">
+                  <div class="text-[10px] text-muted-foreground">桌面框架</div>
+                  <div class="text-xs font-semibold mt-0.5">Tauri 3 Alpha</div>
+                </div>
+                <div class="rounded-xl border bg-background/70 p-3">
+                  <div class="text-[10px] text-muted-foreground">前端引擎</div>
+                  <div class="text-xs font-semibold mt-0.5">SolidJS 2.0</div>
+                </div>
+                <div class="rounded-xl border bg-background/70 p-3">
+                  <div class="text-[10px] text-muted-foreground">AI 接口层</div>
+                  <div class="text-xs font-semibold mt-0.5">AI SDK v7</div>
+                </div>
+                <div class="rounded-xl border bg-background/70 p-3">
+                  <div class="text-[10px] text-muted-foreground">构建工具</div>
+                  <div class="text-xs font-semibold mt-0.5">Vite 8 + TW 4</div>
+                </div>
+              </div>
+            </div>
+          </Show>
+        </div>
+      </section>
     </div>
   );
 }
-

@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Tool 组件（SolidJS 版本）
  * 用于显示工具调用及其状态
  */
 
-import { type Component, type JSX, Show, splitProps } from "solid-js";
+import { type Component, Show } from "solid-js";
 import { Badge } from "@/components/ui/badge";
 import {
   Collapsible,

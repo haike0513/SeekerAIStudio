@@ -1,72 +1,106 @@
 /**
- * Markdown 渲染组件
- * 用于渲染 markdown 格式的文本内容
+ * 旗舰级 Markdown 渲染组件
+ * 支持带语言标签与一键复制按钮的代码块、精致表格、引用与行内代码样式
  */
 
 import { type Component, createMemo } from "solid-js";
-import { marked } from "marked";
+import { marked, Renderer } from "marked";
 import { cn } from "@/lib/utils";
+import { toastStore } from "@/lib/toast";
 
 export interface MarkdownProps {
   content: string;
   class?: string;
 }
 
-// 配置 marked 选项
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+const renderer = new Renderer();
+renderer.code = ({ text, lang }) => {
+  const language = (lang || "text").trim();
+  const escaped = escapeHtml(text);
+  const encoded = encodeURIComponent(text);
+  return `
+    <div class="my-3 overflow-hidden rounded-xl border border-border/80 bg-zinc-950 text-zinc-100 shadow-xs">
+      <div class="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/90 px-3.5 py-1.5 text-[11px] text-zinc-400">
+        <span class="font-mono uppercase tracking-wider">${escapeHtml(language)}</span>
+        <button
+          type="button"
+          data-copy-code="${encoded}"
+          class="rounded-md px-2 py-0.5 text-[11px] text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white cursor-pointer"
+        >复制代码</button>
+      </div>
+      <pre class="overflow-x-auto p-3.5 text-xs leading-relaxed font-mono m-0 border-0 bg-transparent"><code class="bg-transparent p-0 text-zinc-100">${escaped}</code></pre>
+    </div>
+  `;
+};
+
 marked.setOptions({
-  breaks: true, // 支持换行
-  gfm: true, // GitHub Flavored Markdown
+  breaks: true,
+  gfm: true,
+  renderer,
 });
 
 export const Markdown: Component<MarkdownProps> = (props) => {
-  // 将 markdown 转换为 HTML
   const htmlContent = createMemo(() => {
     try {
-      return marked.parse(props.content) as string;
+      return marked.parse(props.content || "") as string;
     } catch (error) {
       console.error("Markdown parsing error:", error);
-      return props.content;
+      return escapeHtml(props.content || "");
     }
   });
 
+  const handleClick = (e: MouseEvent) => {
+    const target = e.target as HTMLElement | null;
+    const btn = target?.closest("[data-copy-code]") as HTMLElement | null;
+    if (!btn) return;
+    const encoded = btn.getAttribute("data-copy-code");
+    if (!encoded) return;
+    const code = decodeURIComponent(encoded);
+    navigator.clipboard
+      .writeText(code)
+      .then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "已复制 ✓";
+        toastStore.success("代码已复制到剪贴板");
+        setTimeout(() => {
+          btn.textContent = orig || "复制代码";
+        }, 1500);
+      })
+      .catch(() => toastStore.error("复制失败"));
+  };
+
   return (
     <div
+      onClick={handleClick}
       class={cn(
-        "markdown-content",
-        // 基础样式
-        "text-sm leading-relaxed break-words",
-        // 标题样式
-        "[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-4 [&_h1]:text-foreground",
-        "[&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-3 [&_h2]:text-foreground",
-        "[&_h3]:text-lg [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-foreground",
-        "[&_h4]:text-base [&_h4]:font-semibold [&_h4]:mt-3 [&_h4]:mb-2 [&_h4]:text-foreground",
-        // 段落样式
+        "markdown-content text-sm leading-relaxed break-words",
+        "[&_h1]:text-xl [&_h1]:font-bold [&_h1]:mt-5 [&_h1]:mb-3 [&_h1]:text-foreground",
+        "[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2.5 [&_h2]:text-foreground",
+        "[&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-3.5 [&_h3]:mb-2 [&_h3]:text-foreground",
         "[&_p]:my-2 [&_p]:text-foreground [&_p]:leading-relaxed",
-        // 链接样式
-        "[&_a]:text-primary [&_a]:underline [&_a]:hover:text-primary/80",
-        // 强调样式
+        "[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_a]:hover:opacity-80",
         "[&_strong]:font-semibold [&_strong]:text-foreground",
         "[&_em]:italic",
-        // 代码样式
-        "[&_code]:bg-muted [&_code]:text-foreground [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-sm [&_code]:font-mono",
-        "[&_pre]:bg-muted [&_pre]:border [&_pre]:border-border [&_pre]:rounded-md [&_pre]:p-4 [&_pre]:overflow-x-auto [&_pre]:my-4",
-        "[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:rounded-none",
-        // 列表样式
-        "[&_ul]:list-disc [&_ul]:ml-6 [&_ul]:my-2",
-        "[&_ol]:list-decimal [&_ol]:ml-6 [&_ol]:my-2",
-        "[&_li]:my-1 [&_li]:text-foreground",
-        // 引用样式
-        "[&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:bg-muted/50 [&_blockquote]:pl-4 [&_blockquote]:py-2 [&_blockquote]:my-4 [&_blockquote]:italic",
-        // 水平线样式
+        "[&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:text-primary [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:rounded-md [&_:not(pre)>code]:text-[12px] [&_:not(pre)>code]:font-mono",
+        "[&_ul]:list-disc [&_ul]:ml-5 [&_ul]:my-2 [&_ul]:space-y-1",
+        "[&_ol]:list-decimal [&_ol]:ml-5 [&_ol]:my-2 [&_ol]:space-y-1",
+        "[&_li]:text-foreground",
+        "[&_blockquote]:border-l-3 [&_blockquote]:border-primary [&_blockquote]:bg-primary/5 [&_blockquote]:rounded-r-xl [&_blockquote]:pl-4 [&_blockquote]:pr-3 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:text-muted-foreground",
         "[&_hr]:my-4 [&_hr]:border-border",
-        // 表格样式
-        "[&_table]:w-full [&_table]:border-collapse [&_table]:my-4",
-        "[&_th]:border [&_th]:border-border [&_th]:bg-muted [&_th]:px-4 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold",
-        "[&_td]:border [&_td]:border-border [&_td]:px-4 [&_td]:py-2",
+        "[&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_table]:text-xs [&_table]:overflow-hidden [&_table]:rounded-xl [&_table]:border",
+        "[&_th]:border [&_th]:border-border [&_th]:bg-muted/70 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold",
+        "[&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2",
         props.class
       )}
       innerHTML={htmlContent()}
     />
   );
 };
-

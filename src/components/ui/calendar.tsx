@@ -1,5 +1,6 @@
-﻿import type { ComponentProps, ValidComponent } from "solid-js"
-import { Match, Switch, splitProps } from "solid-js"
+import { splitProps } from "@/lib/solid-compat";
+﻿import type { ComponentProps, ValidComponent } from "solid-js";
+import { Match, Switch } from "solid-js";
 import CalendarPrimitive from "@corvu/calendar"
 
 import { cx } from "@/lib/cva"

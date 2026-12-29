@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Plan 组件（SolidJS 版本）
  * 用于显示计划/规划
  */
 
-import { type Component, type JSX, createContext, useContext, splitProps, Show } from "solid-js";
+import { type Component, createContext, useContext, Show } from "solid-js";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -55,7 +57,7 @@ export const Plan: Component<PlanProps> = (props) => {
   ]);
 
   return (
-    <PlanContext.Provider value={{ isStreaming }}>
+    <PlanContext value={{ isStreaming }}>
       <Collapsible
         data-slot="plan"
         open={props.open}
@@ -67,7 +69,7 @@ export const Plan: Component<PlanProps> = (props) => {
           {props.children}
         </Card>
       </Collapsible>
-    </PlanContext.Provider>
+    </PlanContext>
   );
 };
 

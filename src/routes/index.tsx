@@ -1,5 +1,5 @@
 import { Component, lazy } from "solid-js";
-import InferencePage from "./inference";
+import ChatHomePage from "@/components/ChatHomePage";
 import SettingsPage from "./settings";
 import WorkflowPage from "./workflow";
 import ModelsPage from "./models";
@@ -16,8 +16,8 @@ export interface RouteConfig {
 export const routes: RouteConfig[] = [
   {
     path: "/",
-    component: InferencePage,
-    name: "inference",
+    component: ChatHomePage,
+    name: "home",
   },
   {
     path: "/settings",
@@ -95,4 +95,3 @@ export const getRouteByPath = (path: string): RouteConfig | undefined => {
 export const getRouteByName = (name: string): RouteConfig | undefined => {
   return routes.find((route) => route.name === name);
 };
-

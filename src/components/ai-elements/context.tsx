@@ -1,10 +1,12 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Context 组件（SolidJS 版本）
  * 用于显示模型上下文使用情况
  * 使用 tokenlens 库计算成本
  */
 
-import { type Component, type JSX, createContext, useContext, createMemo, splitProps, Show } from "solid-js";
+import { type Component, createContext, useContext, createMemo, Show } from "solid-js";
 import { Button } from "@/components/ui/button";
 import {
   HoverCard,
@@ -48,7 +50,7 @@ export const Context: Component<ContextProps> = (props) => {
   const [, otherProps] = splitProps(rest, ["class", "children"]);
 
   return (
-    <ContextContext.Provider
+    <ContextContext
       value={{
         usedTokens,
         maxTokens,
@@ -59,7 +61,7 @@ export const Context: Component<ContextProps> = (props) => {
       <HoverCard closeDelay={0} openDelay={0} {...otherProps}>
         {props.children}
       </HoverCard>
-    </ContextContext.Provider>
+    </ContextContext>
   );
 };
 
@@ -357,7 +359,7 @@ export type ContextReasoningUsageProps = JSX.HTMLAttributes<HTMLDivElement>;
 
 export const ContextReasoningUsage: Component<ContextReasoningUsageProps> = (props) => {
   const { usage, modelId } = useContextValue();
-  const reasoningTokens = createMemo(() => usage?.reasoningTokens ?? 0);
+  const reasoningTokens = createMemo(() => usage?.outputTokenDetails?.reasoningTokens ?? 0);
   const [, rest] = splitProps(props, ["class", "children"]);
 
   const reasoningCost = createMemo(() => {
@@ -411,7 +413,7 @@ export type ContextCacheUsageProps = JSX.HTMLAttributes<HTMLDivElement>;
 
 export const ContextCacheUsage: Component<ContextCacheUsageProps> = (props) => {
   const { usage, modelId } = useContextValue();
-  const cacheTokens = createMemo(() => usage?.cachedInputTokens ?? 0);
+  const cacheTokens = createMemo(() => usage?.inputTokenDetails?.cacheReadTokens ?? 0);
   const [, rest] = splitProps(props, ["class", "children"]);
 
   const cacheCost = createMemo(() => {

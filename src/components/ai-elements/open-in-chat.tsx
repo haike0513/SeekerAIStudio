@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * OpenInChat 组件（SolidJS 版本）
  * 用于在其他聊天平台中打开对话
  */
 
-import { type Component, type JSX, splitProps, For } from "solid-js";
+import { type Component, For } from "solid-js";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

@@ -4,7 +4,7 @@
  * 用于显示 AI 生成的流式文本，支持打字机效果和 Markdown 渲染
  */
 
-import { Component, createSignal, createEffect, onCleanup, Show } from "solid-js";
+import { Component, createSignal, createTrackedEffect, onCleanup, Show } from "solid-js";
 import { Markdown } from "../Markdown";
 
 export interface StreamingTextProps {
@@ -39,7 +39,7 @@ export const StreamingText: Component<StreamingTextProps> = (props) => {
     });
 
     // 处理内容变化
-    createEffect(() => {
+    createTrackedEffect(() => {
         const content = props.content;
         const isStreaming = props.isStreaming ?? false;
         const enableTypewriter = props.enableTypewriter ?? false;
@@ -78,7 +78,7 @@ export const StreamingText: Component<StreamingTextProps> = (props) => {
     });
 
     // 当流式结束时停止打字状态
-    createEffect(() => {
+    createTrackedEffect(() => {
         if (!props.isStreaming && isTyping() && !props.enableTypewriter) {
             setIsTyping(false);
         }

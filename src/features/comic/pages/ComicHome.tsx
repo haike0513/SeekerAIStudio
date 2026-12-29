@@ -1,5 +1,4 @@
 import { Component, For } from "solid-js";
-import { A } from "@solidjs/router";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
 import { Palette, FileText } from "lucide-solid";
@@ -21,7 +20,7 @@ const ComicHome: Component = () => {
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <A href={`/comic/${state.id}`} class="block group">
+          <a href={`/comic/${state.id}`} class="block group">
             <Card class="h-full transition-all hover:ring-2 hover:ring-primary/50 border-primary/20 bg-secondary/5 overflow-hidden">
                 <CardHeader>
                   <CardTitle class="group-hover:text-primary transition-colors flex items-center justify-between">
@@ -56,7 +55,7 @@ const ComicHome: Component = () => {
                   </div>
                 </CardFooter>
               </Card>
-            </A>
+            </a>
       </div>
     </div>
   );

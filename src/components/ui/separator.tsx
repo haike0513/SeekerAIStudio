@@ -1,5 +1,6 @@
+import { splitProps } from "@/lib/solid-compat";
 import type { ComponentProps, ValidComponent } from "solid-js";
-import { splitProps } from "solid-js";
+
 import { Root as SeparatorPrimitive } from "@kobalte/core/separator";
 
 import { cx } from "@/lib/cva";

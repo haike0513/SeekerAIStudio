@@ -1,3 +1,4 @@
+import { onMount } from "@/lib/solid-compat";
 /**
  * 增强版聊天会话页面
  * 
@@ -8,7 +9,7 @@
  * - 消息操作（复制、重新生成等）
  */
 
-import { Component, createSignal, createEffect, Show, For, onMount } from "solid-js";
+import { Component, createSignal, createTrackedEffect, Show, For } from "solid-js";
 import { useParams, useNavigate, useSearchParams } from "@solidjs/router";
 import { Button } from "@/components/ui/button";
 import {
@@ -98,7 +99,7 @@ const EnhancedChatPage: Component = () => {
     });
 
     // 自动滚动到底部
-    createEffect(() => {
+    createTrackedEffect(() => {
         const messages = chat.messages();
         if (messages.length > 0 && messagesContainerRef) {
             messagesContainerRef.scrollTop = messagesContainerRef.scrollHeight;

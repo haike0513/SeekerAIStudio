@@ -1,287 +1,449 @@
-import { Component, For, Show, createSignal } from "solid-js";
-import { useComicStore, ComicPanel } from "../stores/comicStore";
-import { Button } from "../../../components/ui/button";
-import { Image, Type, Sparkles, FileText, Wand2, Download, Save, Eye, Check, X } from "lucide-solid";
-import { Textarea } from "../../../components/ui/textarea";
-import { Label } from "../../../components/ui/label";
-import { Input } from "../../../components/ui/input";
-import { Dialog, DialogContent } from "../../../components/ui/dialog";
-import { generateImage } from "ai";
-import { registry } from "@/lib/ai/registry";
+/**
+ * 漫画分镜工坊 (/comic/:id)
+ * 真实打通 LM Studio 提示词扩写 + ComfyUI (Anima 2.9B / Z-Image Turbo) / SD WebUI 单格与整页生图 + 全局作品画廊素材库
+ */
 
-const PanelView: Component<{ panel: ComicPanel }> = (props) => {
-    const { setPanelStatus, setPanelImage, activePage } = useComicStore();
+import { type Component, createSignal, createMemo, For, Show } from "solid-js";
+import { generateImage, generateText } from "ai";
+import { useComicStore, type ComicPanel } from "../stores/comicStore";
+import { registry, getLanguageModel } from "@/lib/ai";
+import { modelStore } from "@/lib/store";
+import { galleryStore } from "@/lib/store/gallery-store";
+import { taskStore } from "@/lib/store/task-store";
+import { toastStore } from "@/lib/toast";
+import {
+  toolStore,
+  generateComfyUIImage,
+  generateSDWebUIImage,
+  getComfyUICheckpoints,
+  updateComfyUIConfig,
+} from "@/lib/tools";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import {
+  Sparkles,
+  Wand2,
+  Loader2,
+  Image as ImageIcon,
+  Layers,
+  CheckCircle2,
+  RefreshCw,
+} from "lucide-solid";
 
-    const handleGenerate = async () => {
-        const page = activePage();
-        if (!page) return;
-        
-        setPanelStatus(props.panel.id, "generating");
-        
-        // Mock Generation - Combining page prompt and panel prompt for better context
-        const fullPrompt = `${page.prompt}. ${props.panel.prompt}`;
-        
-        setTimeout(() => {
-            // Placeholder Image using the combined prompt
-            setPanelImage(props.panel.id, `https://placehold.co/600x400/222/FFF?text=${encodeURIComponent(fullPrompt.substring(0, 30))}`);
-        }, 2000);
-    };
+export const ComicEditor: Component = () => {
+  const { activePage, updatePanelPrompt, updatePagePrompt, setPanelStatus, setPanelImage } =
+    useComicStore();
 
-    return (
-        <div 
-            class="absolute border-2 border-foreground bg-card overflow-hidden group"
-            style={{
-                left: `${props.panel.x}px`,
-                top: `${props.panel.y}px`,
-                width: `${props.panel.width}px`,
-                height: `${props.panel.height}px`
-            }}
-        >
-            <Show when={props.panel.imageUrl} fallback={
-                <div class="w-full h-full flex flex-col items-center justify-center p-4 text-center">
-                    <p class="text-sm text-muted-foreground mb-2">{props.panel.prompt}</p>
-                    <Button size="sm" variant="secondary" onClick={handleGenerate} disabled={props.panel.status === "generating"}>
-                       <Sparkles class={`mr-2 h-3 w-3 ${props.panel.status === "generating" ? "animate-spin" : ""}`} />
-                       {props.panel.status === "generating" ? "Generating..." : "Generate Art"}
-                    </Button>
-                </div>
-            }>
-                <img src={props.panel.imageUrl} class="w-full h-full object-cover" />
-            </Show>
-            
-            {/* Panel Tools Overlay */}
-            <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-                <Button size="icon" variant="secondary" class="h-6 w-6"><Image class="h-3 w-3" /></Button>
-            </div>
-        </div>
-    );
-}
+  const [selectedPanelId, setSelectedPanelId] = createSignal<string>("p1");
+  const [expanding, setExpanding] = createSignal(false);
+  const [batchGenerating, setBatchGenerating] = createSignal(false);
 
-const ComicEditor: Component = () => {
-  const { activePage, addGeneratedImage } = useComicStore();
-  const [prompt, setPrompt] = createSignal("生成几位动漫风格的，具有不同鲜明特色的仙侠背景的女主形象");
-  const [generatedImages, setGeneratedImages] = createSignal<{ url?: string; base64?: string; prompt?: string }[]>([]);
-  const [previewImage, setPreviewImage] = createSignal<{ url?: string; base64?: string; prompt?: string } | null>(null);
-  const [isGenerating, setIsGenerating] = createSignal(false);
+  const selectedPanel = createMemo<ComicPanel | undefined>(() => {
+    const page = activePage();
+    if (!page) return undefined;
+    return page.panels.find((p) => p.id === selectedPanelId()) || page.panels[0];
+  });
 
-  const handleGlobalGenerate = async () => {
-    if (!prompt()) return;
-    
-    setIsGenerating(true);
-    try {
-        const { images } = await generateImage({
-            model: registry.imageModel("gemini:gemini-3-pro-image"),
-            prompt: prompt(),
-            n: 1,
-            size: '1024x1024',
-        });
-        
-        const newImages = images.map(img => (Object.assign(img, { prompt: prompt() })));
-        setGeneratedImages(prev => [...newImages, ...prev]);
-
-        // Auto-save to store if needed, but for now we let user choose to save
-        // newImages.forEach(img => addGeneratedImage(img, prompt()));
-    } catch (error) {
-        console.error("Failed to generate image:", error);
-    } finally {
-        setIsGenerating(false);
+  async function resolveComfyCheckpoint(): Promise<string> {
+    if (toolStore.state.comfyui.defaultCheckpoint) {
+      return toolStore.state.comfyui.defaultCheckpoint;
     }
-  };
+    const list = await getComfyUICheckpoints(toolStore.state.comfyui.baseUrl).catch(() => []);
+    const picked =
+      list.find((m) => /anima29b/i.test(m)) ||
+      list.find((m) => /z_image_turbo/i.test(m)) ||
+      list[0] ||
+      "";
+    if (picked) {
+      updateComfyUIConfig({ defaultCheckpoint: picked, enabled: true });
+    }
+    return picked;
+  }
+
+  async function generateSinglePanel(panel: ComicPanel) {
+    const page = activePage();
+    if (!page) return;
+
+    setPanelStatus(panel.id, "generating");
+    const fullPrompt = `${page.prompt ? page.prompt + ", " : ""}${panel.prompt}`;
+    const taskId = taskStore.start(`漫画分镜 ${panel.id.toUpperCase()}`, "正在提交绘图引擎...");
+    const started = performance.now();
+
+    try {
+      let imageUrl = "";
+      let usedModel = "comfyui";
+      let usedEngine: "comfyui" | "sd-webui" | "cloud-api" = "comfyui";
+
+      const ckpt = await resolveComfyCheckpoint();
+      if (ckpt) {
+        const res = await generateComfyUIImage(
+          toolStore.state.comfyui.baseUrl,
+          {
+            prompt: fullPrompt,
+            checkpoint: ckpt,
+            width: panel.width > panel.height * 1.2 ? 1152 : 1024,
+            height: panel.height > panel.width * 1.2 ? 1152 : 896,
+            steps: /z_image.*turbo/i.test(ckpt) ? 9 : 22,
+            cfg: /z_image.*turbo/i.test(ckpt) ? 1.0 : 4.5,
+          },
+          { onStatus: (s) => taskStore.update(taskId, s) }
+        );
+        if (!res.images[0]?.dataUrl) throw new Error("ComfyUI 未返回图片");
+        imageUrl = res.images[0].dataUrl;
+        usedModel = ckpt;
+        usedEngine = "comfyui";
+      } else if (toolStore.state.sdWebui.enabled) {
+        const res = await generateSDWebUIImage(
+          toolStore.state.sdWebui.baseUrl,
+          { prompt: fullPrompt, width: 1024, height: 896 },
+          toolStore.state.sdWebui.apiKey
+        );
+        if (!res.images[0]) throw new Error("SD WebUI 未返回图片");
+        imageUrl = res.images[0];
+        usedModel = toolStore.state.sdWebui.defaultModel || "sd-webui";
+        usedEngine = "sd-webui";
+      } else {
+        const { images } = await generateImage({
+          model: registry.imageModel("openai:gpt-image-1"),
+          prompt: fullPrompt,
+          n: 1,
+          size: "1024x1024",
+        });
+        const img = images[0];
+        imageUrl = img.base64 ? `data:image/png;base64,${img.base64}` : "";
+        usedModel = "openai:gpt-image-1";
+        usedEngine = "cloud-api";
+      }
+
+      if (!imageUrl) throw new Error("未获取到有效图像");
+      setPanelImage(panel.id, imageUrl);
+      galleryStore.addArtwork({
+        title: `漫画分镜 ${panel.id.toUpperCase()}`,
+        imageUrl,
+        prompt: fullPrompt,
+        engine: usedEngine,
+        model: usedModel,
+        width: 1024,
+        height: 896,
+        steps: 22,
+        cfg: 4.5,
+        seed: Math.floor(Math.random() * 2_147_483_647),
+        durationMs: Math.round(performance.now() - started),
+      });
+      toastStore.success(`分镜 ${panel.id.toUpperCase()} 绘制完成`);
+      taskStore.finish(taskId, "done", "分镜完成");
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      setPanelStatus(panel.id, "error");
+      toastStore.error("分镜生成失败", msg);
+      taskStore.finish(taskId, "error", msg);
+    }
+  }
+
+  async function handleExpandPanelPrompt() {
+    const panel = selectedPanel();
+    if (!panel || expanding()) return;
+    const fullModelId = modelStore.getDefaultFullModelId();
+    const llm = getLanguageModel(fullModelId);
+    if (!llm) {
+      toastStore.error("请先启用大模型 API", "在「模型与工具 API」启用 LM Studio 或其他提供商");
+      return;
+    }
+
+    setExpanding(true);
+    try {
+      const { text } = await generateText({
+        model: llm,
+        instructions:
+          "你是专业漫画分镜提示词专家。请将用户的分镜描述扩写为高质量英文动漫分镜提示词（以 masterpiece, best quality, anime manga panel 开头，包含镜头景别、构图、人物动作、光影氛围）。只输出英文提示词本身。",
+        prompt: panel.prompt,
+        temperature: 0.7,
+        maxOutputTokens: 220,
+      });
+      const cleaned = text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+      if (cleaned) {
+        updatePanelPrompt(panel.id, cleaned);
+        toastStore.success("分镜提示词已扩写", fullModelId);
+      }
+    } catch (e) {
+      toastStore.error("扩写失败", e instanceof Error ? e.message : String(e));
+    } finally {
+      setExpanding(false);
+    }
+  }
+
+  async function handleGenerateAllPanels() {
+    const page = activePage();
+    if (!page || batchGenerating()) return;
+    setBatchGenerating(true);
+    try {
+      for (const panel of page.panels) {
+        await generateSinglePanel(panel);
+      }
+    } finally {
+      setBatchGenerating(false);
+    }
+  }
 
   return (
-    <div class="flex h-[calc(100vh-4rem)] bg-muted/30">
-        {/* Left: Tools */}
-        <div class="w-16 border-r flex flex-col items-center py-4 gap-4 bg-background">
-            <Button variant="ghost" size="icon"><Image class="h-5 w-5" /></Button>
-            <Button variant="ghost" size="icon"><Type class="h-5 w-5" /></Button>
-        </div>
-
-        {/* Center: Canvas */}
-        <div class="flex-1 overflow-auto p-8 relative flex justify-center">
-            <div 
-                class="bg-white shadow-lg relative transition-all"
-                style={{ width: "800px", height: "1100px" }} // A4ish ratio
-            >
-                <Show when={activePage()}>
-                    {(page) => (
-                        <For each={page().panels}>
-                            {(panel) => <PanelView panel={panel} />}
-                        </For>
-                    )}
-                </Show>
-                
-                {/* Mock Bubbles */}
-                <Show when={activePage()}>
-                     <For each={activePage()?.bubbles}>
-                        {(bubble) => (
-                            <div 
-                                class="absolute bg-white border-2 border-black rounded-xl p-2 text-black text-sm font-comic shadow-sm cursor-move select-none"
-                                style={{
-                                    left: `${bubble.x}px`,
-                                    top: `${bubble.y}px`,
-                                    "max-width": "150px"
-                                }}
-                            >
-                                {bubble.text}
-                            </div>
-                        )}
-                     </For>
-                </Show>
-            </div>
-        </div>
-
-        {/* Right: Properties */}
-        <div class="w-80 border-l bg-background p-6 hidden lg:block overflow-y-auto">
-            <h3 class="font-bold text-lg mb-6 flex items-center gap-2">
-                <FileText class="h-5 w-5" /> Properties
-            </h3>
-            
-            <Show when={activePage()}>
-                {(page) => (
-                    <div class="space-y-6">
-                        <div class="p-4 rounded-xl bg-primary/5 border border-primary/10 space-y-3">
-                            <Label class="text-xs font-bold uppercase tracking-wider text-primary/70">AI Generator</Label>
-                            <Input 
-                                placeholder="What should I generate?" 
-                                value={prompt()}
-                                onInput={(e) => setPrompt(e.currentTarget.value)}
-                                class="h-9 bg-background/50"
-                            />
-                            <Button class="w-full h-9" size="sm" onClick={handleGlobalGenerate} disabled={!prompt() || isGenerating()}>
-                                <Wand2 class={`mr-2 h-4 w-4 ${isGenerating() ? "animate-spin" : ""}`} /> 
-                                {isGenerating() ? "Generating..." : "Generate"}
-                            </Button>
-
-                            <Show when={generatedImages().length > 0}>
-                                <div class="grid grid-cols-2 gap-2 pt-2 max-h-[300px] overflow-y-auto pr-1">
-                                    <For each={generatedImages()}>
-                                        {(img) => {
-                                            const imgSrc = img.url || `data:image/png;base64,${img.base64}`;
-                                            const [saved, setSaved] = createSignal(false);
-                                            
-                                            const handleSave = () => {
-                                                addGeneratedImage(img, img.prompt || "Generated Image");
-                                                setSaved(true);
-                                                setTimeout(() => setSaved(false), 2000);
-                                            };
-
-                                            const handleDownload = () => {
-                                                const link = document.createElement("a");
-                                                link.href = imgSrc;
-                                                link.download = `generated-${Date.now()}.png`;
-                                                document.body.appendChild(link);
-                                                link.click();
-                                                document.body.removeChild(link);
-                                            };
-
-                                            return (
-                                                <div class="aspect-square rounded-md overflow-hidden border border-border bg-muted relative group">
-                                                    <img src={imgSrc} class="w-full h-full object-cover" />
-                                                    <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-2">
-                                                        <div class="flex gap-1">
-                                                            <Button size="icon" variant="secondary" class="h-7 w-7 rounded-full" onClick={() => setPreviewImage(img)} title="Preview">
-                                                                <Eye class="h-3.5 w-3.5" />
-                                                            </Button>
-                                                            <Button size="icon" variant="secondary" class="h-7 w-7 rounded-full" onClick={handleSave} title="Save to Library">
-                                                                <Show when={saved()} fallback={<Save class="h-3.5 w-3.5" />}>
-                                                                    <Check class="h-3.5 w-3.5 text-green-600" />
-                                                                </Show>
-                                                            </Button>
-                                                        </div>
-                                                        <Button size="icon" variant="ghost" class="h-6 w-6 text-white/70 hover:text-white" onClick={handleDownload} title="Download">
-                                                            <Download class="h-3.5 w-3.5" />
-                                                        </Button>
-                                                    </div>
-                                                </div>
-                                            );
-                                        }}
-                                    </For>
-                                </div>
-                            </Show>
-                        </div>
-
-                        <div class="space-y-2">
-                            <Label for="page-prompt" class="text-sm font-medium">Page Concept/Style</Label>
-                            <Textarea 
-                                id="page-prompt"
-                                placeholder="Describe the overall style and theme for this page..."
-                                value={page().prompt}
-                                onInput={(e) => {
-                                    const { updatePagePrompt } = useComicStore();
-                                    updatePagePrompt(e.currentTarget.value);
-                                }}
-                                class="min-h-[100px] resize-none"
-                            />
-                            <p class="text-[10px] text-muted-foreground italic">
-                                This prompt helps maintain consistency across all panels on this page.
-                            </p>
-                        </div>
-                        
-                        <div class="pt-4 border-t">
-                            <h4 class="text-sm font-semibold mb-3">Panels ({page().panels.length})</h4>
-                            <div class="space-y-4">
-                                <For each={page().panels}>
-                                    {(panel, index) => (
-                                        <div class="p-3 rounded-lg bg-muted/50 text-xs border border-transparent hover:border-primary/20 transition-all">
-                                            <div class="font-medium mb-1">Panel {index() + 1}</div>
-                                            <p class="text-muted-foreground line-clamp-2">{panel.prompt}</p>
-                                        </div>
-                                    )}
-                                </For>
-                            </div>
-                        </div>
-                    </div>
-                )}
+    <div class="flex h-[calc(100vh-3.25rem)] w-full overflow-hidden">
+      {/* 左栏：分镜格子列表 */}
+      <aside class="w-60 shrink-0 border-r bg-card/80 backdrop-blur-md flex flex-col p-3.5 gap-3 overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5 text-xs font-semibold">
+            <Layers class="h-4 w-4 text-primary" />
+            <span>分镜大纲 ({activePage()?.panels.length || 0})</span>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            class="h-7 rounded-lg text-[11px] gap-1"
+            disabled={batchGenerating()}
+            onClick={handleGenerateAllPanels}
+          >
+            <Show when={batchGenerating()} fallback={<Sparkles class="h-3 w-3 text-primary" />}>
+              <Loader2 class="h-3 w-3 animate-spin" />
             </Show>
-    </div>
+            整页生成
+          </Button>
+        </div>
 
-    {/* Preview Dialog */}
-    <Dialog open={!!previewImage()} onOpenChange={(open) => !open && setPreviewImage(null)}>
-        <DialogContent class="max-w-3xl w-full p-0 overflow-hidden bg-black/90 border-none">
-            <div class="relative w-full h-[80vh] flex items-center justify-center">
-                <Show when={previewImage()}>
-                    {(img) => (
-                        <>
-                            <img 
-                                src={img().url || `data:image/png;base64,${img().base64}`} 
-                                class="max-w-full max-h-full object-contain" 
-                            />
-                            <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white">
-                                <p class="text-sm font-medium line-clamp-2">{img().prompt}</p>
-                                <div class="flex gap-2 mt-2 justify-end">
-                                    <Button size="sm" variant="secondary" onClick={() => {
-                                        const link = document.createElement("a");
-                                        const src = img().url || `data:image/png;base64,${img().base64}`;
-                                        link.href = src!;
-                                        link.download = `generated-${Date.now()}.png`;
-                                        document.body.appendChild(link);
-                                        link.click();
-                                        document.body.removeChild(link);
-                                    }}>
-                                        <Download class="mr-2 h-4 w-4" /> Download
-                                    </Button>
-                                    <Button size="sm" onClick={() => {
-                                         addGeneratedImage(img(), img().prompt || "Generated Image");
-                                         setPreviewImage(null);
-                                    }}>
-                                        <Save class="mr-2 h-4 w-4" /> Save to Library
-                                    </Button>
-                                </div>
+        <div class="space-y-2 flex-1">
+          <For each={activePage()?.panels || []}>
+            {(panel, i) => {
+              const active = () => selectedPanel()?.id === panel.id;
+              return (
+                <button
+                  type="button"
+                  onClick={() => setSelectedPanelId(panel.id)}
+                  class={`w-full rounded-xl border p-2.5 text-left transition-all flex gap-2.5 items-center ${
+                    active()
+                      ? "border-primary bg-accent/60 shadow-2xs"
+                      : "bg-background/70 hover:border-primary/40"
+                  }`}
+                >
+                  <div class="h-12 w-12 shrink-0 overflow-hidden rounded-lg border bg-muted flex items-center justify-center">
+                    <Show
+                      when={panel.imageUrl}
+                      fallback={<ImageIcon class="h-4 w-4 text-muted-foreground" />}
+                    >
+                      <img src={panel.imageUrl} class="h-full w-full object-cover" />
+                    </Show>
+                  </div>
+                  <div class="min-w-0 flex-1 space-y-0.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-semibold">分镜 #{i() + 1}</span>
+                      <Show when={panel.status === "done"}>
+                        <CheckCircle2 class="h-3.5 w-3.5 text-emerald-500" />
+                      </Show>
+                      <Show when={panel.status === "generating"}>
+                        <Loader2 class="h-3.5 w-3.5 animate-spin text-primary" />
+                      </Show>
+                    </div>
+                    <p class="text-[11px] text-muted-foreground line-clamp-2">{panel.prompt}</p>
+                  </div>
+                </button>
+              );
+            }}
+          </For>
+        </div>
+      </aside>
+
+      {/* 中央：漫画排版画布 */}
+      <section class="flex-1 overflow-auto p-6 flex items-start justify-center bg-muted/20">
+        <div
+          class="relative rounded-2xl border bg-white dark:bg-zinc-900 shadow-2xl shrink-0"
+          style={{ width: "640px", height: "520px" }}
+        >
+          <Show when={activePage()}>
+            {(page) => (
+              <>
+                <For each={page().panels}>
+                  {(panel) => {
+                    const isSelected = () => selectedPanel()?.id === panel.id;
+                    return (
+                      <div
+                        class={`absolute rounded-lg border-2 overflow-hidden group cursor-pointer transition-all ${
+                          isSelected()
+                            ? "border-primary ring-2 ring-primary/30 z-10"
+                            : "border-zinc-800 dark:border-zinc-300"
+                        }`}
+                        style={{
+                          left: `${panel.x}px`,
+                          top: `${panel.y}px`,
+                          width: `${panel.width}px`,
+                          height: `${panel.height}px`,
+                        }}
+                        onClick={() => setSelectedPanelId(panel.id)}
+                      >
+                        <Show
+                          when={panel.imageUrl}
+                          fallback={
+                            <div class="h-full w-full flex flex-col items-center justify-center p-3 text-center bg-muted/40">
+                              <p class="text-xs text-muted-foreground line-clamp-3 mb-2">
+                                {panel.prompt}
+                              </p>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                class="h-7 rounded-lg text-xs gap-1"
+                                disabled={panel.status === "generating"}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  generateSinglePanel(panel);
+                                }}
+                              >
+                                <Show
+                                  when={panel.status === "generating"}
+                                  fallback={<Sparkles class="h-3 w-3 text-primary" />}
+                                >
+                                  <Loader2 class="h-3 w-3 animate-spin" />
+                                </Show>
+                                {panel.status === "generating" ? "绘制中..." : "AI 生成分镜"}
+                              </Button>
                             </div>
-                            <Button 
-                                size="icon" 
-                                variant="ghost" 
-                                class="absolute top-2 right-2 text-white hover:bg-white/20" 
-                                onClick={() => setPreviewImage(null)}
+                          }
+                        >
+                          <img src={panel.imageUrl} class="h-full w-full object-cover" />
+                          <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              class="h-7 rounded-lg text-xs studio-glass gap-1"
+                              disabled={panel.status === "generating"}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                generateSinglePanel(panel);
+                              }}
                             >
-                                <X class="h-5 w-5" />
+                              <RefreshCw
+                                class={`h-3 w-3 ${panel.status === "generating" ? "animate-spin" : ""}`}
+                              />
+                              重绘
                             </Button>
-                        </>
-                    )}
-                </Show>
+                          </div>
+                        </Show>
+                      </div>
+                    );
+                  }}
+                </For>
+
+                {/* 对话气泡 */}
+                <For each={page().bubbles}>
+                  {(b) => (
+                    <div
+                      class="pointer-events-none absolute z-20 rounded-full border-2 border-zinc-900 bg-white px-3 py-1 text-xs font-bold text-zinc-900 shadow-md"
+                      style={{ left: `${b.x}px`, top: `${b.y}px` }}
+                    >
+                      {b.text}
+                    </div>
+                  )}
+                </For>
+              </>
+            )}
+          </Show>
+        </div>
+      </section>
+
+      {/* 右栏：单格精修 + 全局作品画廊填格 */}
+      <aside class="w-80 shrink-0 border-l bg-card/85 backdrop-blur-md p-4 flex flex-col gap-4 overflow-y-auto">
+        <div class="space-y-1.5">
+          <Label class="text-xs text-muted-foreground">整页统一画风提示词</Label>
+          <textarea
+            rows={2}
+            class="w-full rounded-xl border bg-background/80 p-2.5 text-xs outline-none focus:ring-2 focus:ring-primary/30"
+            value={activePage()?.prompt || ""}
+            onInput={(e) => updatePagePrompt(e.currentTarget.value)}
+          />
+        </div>
+
+        <Show when={selectedPanel()}>
+          {(panel) => (
+            <div class="space-y-3 rounded-2xl border bg-background/70 p-3.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold">当前分镜：{panel().id.toUpperCase()}</span>
+                <Badge variant="outline" class="text-[10px] font-mono">
+                  {panel().width}×{panel().height}
+                </Badge>
+              </div>
+
+              <textarea
+                rows={4}
+                class="w-full rounded-xl border bg-card p-2.5 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-primary/30"
+                value={panel().prompt}
+                onInput={(e) => updatePanelPrompt(panel().id, e.currentTarget.value)}
+                placeholder="输入该分镜的画面描述..."
+              />
+
+              <div class="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  class="flex-1 rounded-xl text-xs gap-1"
+                  disabled={expanding()}
+                  onClick={handleExpandPanelPrompt}
+                >
+                  <Show when={expanding()} fallback={<Wand2 class="h-3.5 w-3.5 text-primary" />}>
+                    <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                  </Show>
+                  AI 扩写
+                </Button>
+                <Button
+                  size="sm"
+                  class="flex-1 rounded-xl text-xs gap-1 bg-gradient-to-r from-primary to-violet-600 text-primary-foreground"
+                  disabled={panel().status === "generating"}
+                  onClick={() => generateSinglePanel(panel())}
+                >
+                  <Show
+                    when={panel().status === "generating"}
+                    fallback={<Sparkles class="h-3.5 w-3.5" />}
+                  >
+                    <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                  </Show>
+                  生成此格
+                </Button>
+              </div>
             </div>
-        </DialogContent>
-    </Dialog>
+          )}
+        </Show>
+
+        {/* 从全局画廊直接选用填充当前分镜 */}
+        <div class="space-y-2 border-t pt-3 flex-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold">作品画廊素材 ({galleryStore.items.length})</span>
+            <span class="text-[10px] text-muted-foreground">点击填入当前分镜</span>
+          </div>
+          <Show
+            when={galleryStore.items.length > 0}
+            fallback={
+              <div class="rounded-xl border border-dashed py-8 text-center text-[11px] text-muted-foreground">
+                在 AI 绘图工坊生成作品后可在此直接选用
+              </div>
+            }
+          >
+            <div class="grid grid-cols-2 gap-2">
+              <For each={galleryStore.items.slice(0, 8)}>
+                {(art) => (
+                  <button
+                    type="button"
+                    class="group relative aspect-square overflow-hidden rounded-xl border hover:border-primary transition-all"
+                    onClick={() => {
+                      const p = selectedPanel();
+                      if (p) {
+                        setPanelImage(p.id, art.imageUrl);
+                        toastStore.success(`已填入分镜 ${p.id.toUpperCase()}`);
+                      }
+                    }}
+                  >
+                    <img src={art.imageUrl} alt={art.title} class="h-full w-full object-cover" />
+                  </button>
+                )}
+              </For>
+            </div>
+          </Show>
+        </div>
+      </aside>
     </div>
   );
 };

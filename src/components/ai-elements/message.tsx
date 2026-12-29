@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Message 组件（SolidJS 版本）
  * 基于 Vercel AI Elements React 版本转换
  */
 
-import { type Component, type JSX, createContext, useContext, createSignal, onCleanup, Show, For, splitProps, type Accessor } from "solid-js";
+import { type Component, createContext, useContext, createSignal, onCleanup, Show, For, type Accessor } from "solid-js";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup, ButtonText } from "@/components/ui/button-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -154,14 +156,14 @@ export const MessageBranch: Component<MessageBranchProps> = (props) => {
   const [, rest] = splitProps(props, ["class", "defaultBranch", "onBranchChange", "children"]);
 
   return (
-    <MessageBranchContext.Provider value={contextValue}>
+    <MessageBranchContext value={contextValue}>
       <div
         class={cn("grid w-full gap-2 [&>div]:pb-0", props.class)}
         {...rest}
       >
         {props.children}
       </div>
-    </MessageBranchContext.Provider>
+    </MessageBranchContext>
   );
 };
 

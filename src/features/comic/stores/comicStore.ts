@@ -1,5 +1,5 @@
-import { createStore, produce } from "solid-js/store";
-import { createEffect } from "solid-js";
+import { createCompatStore as createStore, produce } from "@/lib/solid-compat";
+import { createTrackedEffect } from "solid-js";
 
 export interface ComicPanel {
   id: string;
@@ -80,7 +80,7 @@ const getInitialState = (): ComicProject => {
 const [state, setState] = createStore<ComicProject>(getInitialState());
 
 // Persistence effect
-createEffect(() => {
+createTrackedEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 });
 

@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { onMount, splitProps } from "@/lib/solid-compat";
 /**
  * Reasoning 组件（SolidJS 版本）
  * 用于显示 AI 的推理过程
  */
 
-import { type Component, type JSX, type Accessor, createContext, useContext, createSignal, createEffect, onMount, onCleanup, Show, splitProps } from "solid-js";
+import { type Component, type Accessor, createContext, useContext, createSignal, createTrackedEffect, onCleanup, Show } from "solid-js";
 import {
   Collapsible,
   CollapsibleContent,
@@ -50,7 +52,7 @@ export const Reasoning: Component<ReasoningProps> = (props) => {
   const isStreaming = () => props.isStreaming ?? false;
 
   // Track duration when streaming starts and ends
-  createEffect(() => {
+  createTrackedEffect(() => {
     if (isStreaming() && startTime() === null) {
       setStartTime(Date.now());
     } else if (!isStreaming() && startTime() !== null) {
@@ -60,7 +62,7 @@ export const Reasoning: Component<ReasoningProps> = (props) => {
   });
 
   // Auto-open when streaming starts, auto-close when streaming ends (once only)
-  createEffect(() => {
+  createTrackedEffect(() => {
     if (props.defaultOpen && !isStreaming() && isOpen() && !hasAutoClosed()) {
       const timer = setTimeout(() => {
         setIsOpen(false);
@@ -87,7 +89,7 @@ export const Reasoning: Component<ReasoningProps> = (props) => {
   ]);
 
   return (
-    <ReasoningContext.Provider
+    <ReasoningContext
       value={{
         isStreaming,
         isOpen,
@@ -103,7 +105,7 @@ export const Reasoning: Component<ReasoningProps> = (props) => {
       >
         {props.children}
       </Collapsible>
-    </ReasoningContext.Provider>
+    </ReasoningContext>
   );
 };
 

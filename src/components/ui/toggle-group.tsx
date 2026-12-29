@@ -1,5 +1,6 @@
-import type { ComponentProps, ValidComponent } from "solid-js"
-import { createContext, splitProps, useContext } from "solid-js"
+import { splitProps } from "@/lib/solid-compat";
+import type { ComponentProps, ValidComponent } from "solid-js";
+import { createContext, useContext } from "solid-js";
 import { ToggleGroup as ToggleGroupPrimitive } from "@kobalte/core/toggle-group"
 import type { VariantProps } from "cva"
 
@@ -36,7 +37,7 @@ export const ToggleGroup = <T extends ValidComponent = "div">(
       )}
       {...rest}
     >
-      <ToggleGroupContext.Provider
+      <ToggleGroupContext
         value={{
           get size() {
             return props.size
@@ -47,7 +48,7 @@ export const ToggleGroup = <T extends ValidComponent = "div">(
         }}
       >
         {props.children}
-      </ToggleGroupContext.Provider>
+      </ToggleGroupContext>
     </ToggleGroupPrimitive>
   )
 }

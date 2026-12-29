@@ -1,9 +1,5 @@
-import {
-  mergeProps,
-  splitProps,
-  type ComponentProps,
-  type ValidComponent,
-} from "solid-js";
+import { mergeProps, splitProps } from "@/lib/solid-compat";
+import { type ComponentProps, type ValidComponent } from "solid-js";
 import { Popover as PopoverPrimitive } from "@kobalte/core/popover";
 
 import { cx } from "@/lib/cva";

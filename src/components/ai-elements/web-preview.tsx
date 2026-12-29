@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * WebPreview 组件（SolidJS 版本）
  * 用于预览网页
  */
 
-import { type Component, type JSX, type Accessor, createContext, useContext, createSignal, createEffect, splitProps, Show, For } from "solid-js";
+import { type Component, type Accessor, createContext, useContext, createSignal, createTrackedEffect, Show, For } from "solid-js";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -53,7 +55,7 @@ export const WebPreview: Component<WebPreviewProps> = (props) => {
   const [, rest] = splitProps(props, ["class", "defaultUrl", "onUrlChange", "children"]);
 
   return (
-    <WebPreviewContext.Provider
+    <WebPreviewContext
       value={{
         url,
         setUrl: handleUrlChange,
@@ -70,7 +72,7 @@ export const WebPreview: Component<WebPreviewProps> = (props) => {
       >
         {props.children}
       </div>
-    </WebPreviewContext.Provider>
+    </WebPreviewContext>
   );
 };
 
@@ -130,7 +132,7 @@ export const WebPreviewUrl: Component<WebPreviewUrlProps> = (props) => {
   const [inputValue, setInputValue] = createSignal(url());
 
   // Sync input value with context URL when it changes externally
-  createEffect(() => {
+  createTrackedEffect(() => {
     setInputValue(url());
   });
 

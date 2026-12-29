@@ -1,9 +1,10 @@
+import { onMount } from "@/lib/solid-compat";
 /**
  * Session管理Hook
  * 用于管理AI对话会话的历史记录
  */
 
-import { createSignal, createMemo, onMount } from "solid-js";
+import { createSignal, createMemo } from "solid-js";
 import { makePersisted } from "@solid-primitives/storage";
 import type { UIMessage } from "ai";
 

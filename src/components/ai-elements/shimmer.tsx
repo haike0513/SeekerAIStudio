@@ -1,3 +1,5 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Shimmer 组件（SolidJS 版本）
  * 用于显示闪烁动画效果
@@ -5,7 +7,7 @@
  * 注意：这是一个简化版本，使用 CSS 动画而不是 motion/react
  */
 
-import { type Component, type JSX, splitProps, createMemo } from "solid-js";
+import { type Component, createMemo } from "solid-js";
 import { cn } from "@/lib/utils";
 
 export type TextShimmerProps = JSX.HTMLAttributes<HTMLElement> & {

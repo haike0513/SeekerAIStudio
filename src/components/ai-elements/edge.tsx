@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 /**
  * Edge 组件（SolidJS 版本）
  * 用于显示边（需要 ReactFlow）
@@ -6,7 +7,7 @@
  * 如果需要完整功能，需要安装 @xyflow/react
  */
 
-import { type Component, type JSX } from "solid-js";
+import { type Component } from "solid-js";
 
 export type EdgeProps = {
   id: string;

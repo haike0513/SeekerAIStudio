@@ -1,0 +1,4 @@
+minimumReleaseAgeExclude:
+  - '@solid-primitives/i18n@3.0.2'
+  - '@solid-primitives/storage@5.0.3'
+  - '@solid-primitives/utils@7.1.2'

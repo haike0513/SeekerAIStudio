@@ -1,5 +1,6 @@
-﻿import type { ComponentProps, ValidComponent } from "solid-js"
-import { splitProps } from "solid-js"
+import { splitProps } from "@/lib/solid-compat";
+﻿import type { ComponentProps, ValidComponent } from "solid-js";
+
 import { AlertDialog as AlertDialogPrimitive } from "@kobalte/core/alert-dialog"
 
 import { cx } from "@/lib/cva"

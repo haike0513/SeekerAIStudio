@@ -4,7 +4,7 @@
  * 增强版的聊天 Hook，集成 Store 系统实现消息持久化
  */
 
-import { createSignal, createEffect, onCleanup, Accessor } from "solid-js";
+import { createSignal, createTrackedEffect, onCleanup, Accessor } from "solid-js";
 import { streamText } from "ai";
 import {
     chatStore,
@@ -74,7 +74,7 @@ export function useChatSession(options: UseChatSessionOptions): UseChatSessionRe
     let abortController: AbortController | null = null;
 
     // 加载会话消息
-    createEffect(() => {
+    createTrackedEffect(() => {
         const sessionId = options.sessionId;
         if (sessionId) {
             const sessionMessages = getSessionMessages(sessionId);
@@ -125,19 +125,16 @@ export function useChatSession(options: UseChatSessionOptions): UseChatSessionRe
             const [providerId, ...rest] = modelId.split(":");
             recordRecentModel(providerId, rest.join(":"));
 
-            // 准备消息历史
-            const historyMessages = getSessionMessages(sessionId).map((m) => ({
-                role: m.role as "user" | "assistant" | "system",
-                content: m.content,
-            }));
+            // 准备消息历史（AI SDK v7 要求系统提示通过 instructions 传入，不放进 messages）
+            const historyMessages = getSessionMessages(sessionId)
+                .filter((m) => m.role === "user" || m.role === "assistant")
+                .map((m) => ({
+                    role: m.role as "user" | "assistant",
+                    content: m.content,
+                }));
 
-            // 添加系统提示
-            if (options.systemPrompt || currentSession?.systemPrompt) {
-                historyMessages.unshift({
-                    role: "system",
-                    content: options.systemPrompt || currentSession?.systemPrompt || "",
-                });
-            }
+            const systemInstructions =
+                options.systemPrompt || currentSession?.systemPrompt || undefined;
 
             // 创建 AI 响应消息占位
             const assistantMessageId = addMessage(sessionId, {
@@ -157,8 +154,9 @@ export function useChatSession(options: UseChatSessionOptions): UseChatSessionRe
             // 流式生成
             let fullText = "";
 
-            const result = await streamText({
+            const result = streamText({
                 model,
+                instructions: systemInstructions,
                 messages: historyMessages,
                 abortSignal: abortController.signal,
                 onChunk: ({ chunk }) => {

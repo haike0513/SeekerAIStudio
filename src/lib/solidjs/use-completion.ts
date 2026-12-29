@@ -3,11 +3,7 @@
  * 基于 Vercel AI SDK React 的 useCompletion API
  */
 
-import {
-  createSignal,
-  onCleanup,
-  batch,
-} from "solid-js";
+import { createSignal, onCleanup, batch } from "solid-js";
 import type {
   CompletionRequestOptions,
   UseCompletionReturn,

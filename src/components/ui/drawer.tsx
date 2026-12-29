@@ -1,5 +1,6 @@
-﻿import type { ComponentProps, ValidComponent } from "solid-js"
-import { Show, mergeProps, splitProps } from "solid-js"
+import { mergeProps, splitProps } from "@/lib/solid-compat";
+﻿import type { ComponentProps, ValidComponent } from "solid-js";
+import { Show } from "solid-js";
 import type { DynamicProps } from "@corvu/drawer"
 import DrawerPrimitive from "@corvu/drawer"
 

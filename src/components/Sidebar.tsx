@@ -1,136 +1,147 @@
 import { Show, For, createSignal, createMemo } from "solid-js";
-import { A } from "@solidjs/router";
+import { useLocation, useNavigate } from "@solidjs/router";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { 
-  Brain, 
-  Settings, 
-  Database, 
+import {
+  Settings,
+  Database,
   History,
   GitBranch,
   MessageSquare,
-  ChevronLeft, 
+  ChevronLeft,
   ChevronRight,
   Menu,
   X,
   Book,
   Palette,
   Music,
-  Film
+  Film,
+  Sparkles,
+  Plus,
+  Search,
+  Sun,
+  Moon,
+  Home,
 } from "lucide-solid";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import { useFeatures, type FeatureId } from "@/lib/features";
+import { useTheme } from "@/lib/theme";
+import { modelStore } from "@/lib/store";
+import { galleryStore } from "@/lib/store/gallery-store";
+import { toolStore } from "@/lib/tools";
+import { useSessions } from "@/lib/solidjs/use-sessions";
 
 interface SidebarItem {
-  id: FeatureId;
+  id: FeatureId | "home" | "studio";
+  href: string;
   icon: any;
   label: string;
-  onClick?: () => void;
-  children?: SidebarItem[];
+  badge?: () => string | undefined;
 }
 
-export type SidebarMode = 'expanded' | 'collapsed' | 'minimized';
+interface SidebarGroup {
+  title: string;
+  items: SidebarItem[];
+}
+
+export type SidebarMode = "expanded" | "collapsed" | "minimized";
 
 interface SidebarProps {
   mode: SidebarMode;
   setMode: (mode: SidebarMode) => void;
-  isCollapsed: () => boolean; // Keep for mobile and other internal logic if needed, but better to rely on mode
+  isCollapsed: () => boolean;
+  onOpenSearch?: () => void;
 }
 
 export default function Sidebar(props: SidebarProps) {
   const [isMobileOpen, setIsMobileOpen] = createSignal(false);
   const { t } = useI18n();
   const { isFeatureEnabled } = useFeatures();
+  const { resolvedTheme, setTheme } = useTheme();
+  const { createSession } = useSessions();
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  // 使用 createMemo 确保 sidebarItems 响应语言变化
-  const sidebarItems = createMemo<SidebarItem[]>(() => [
+  const enabledApiCount = createMemo(() => {
+    const llmCount = modelStore.state.providers.filter((p) => p.enabled).length;
+    const toolCount =
+      (toolStore.state.comfyui.enabled ? 1 : 0) + (toolStore.state.sdWebui.enabled ? 1 : 0);
+    return llmCount + toolCount;
+  });
+
+  const groups = createMemo<SidebarGroup[]>(() => [
     {
-      id: "inference" as FeatureId,
-      icon: Brain,
-      label: t("app.sidebar.inference"),
-      onClick: () => {
-        setIsMobileOpen(false);
-      },
+      title: "工作台",
+      items: [
+        { id: "home", href: "/", icon: Home, label: "创作首页" },
+        { id: "chat", href: "/chat", icon: MessageSquare, label: t("app.sidebar.chat") },
+        {
+          id: "studio",
+          href: "/studio",
+          icon: Sparkles,
+          label: "AI 绘图工坊",
+          badge: () => (galleryStore.items.length > 0 ? String(galleryStore.items.length) : undefined),
+        },
+        { id: "workflow", href: "/workflow", icon: GitBranch, label: t("app.sidebar.workflow") },
+      ],
     },
     {
-      id: "chat" as FeatureId,
-      icon: MessageSquare,
-      label: t("app.sidebar.chat"),
-      onClick: () => {
-        setIsMobileOpen(false);
-      },
+      title: "多模态工坊",
+      items: [
+        { id: "novel", href: "/novel", icon: Book, label: t("app.sidebar.novel") },
+        { id: "comic", href: "/comic", icon: Palette, label: t("app.sidebar.comic") },
+        { id: "audio", href: "/audio", icon: Music, label: t("app.sidebar.audio") },
+        { id: "video", href: "/video", icon: Film, label: t("app.sidebar.video") },
+      ],
     },
     {
-      id: "workflow" as FeatureId,
-      icon: GitBranch,
-      label: t("app.sidebar.workflow"),
-      onClick: () => {
-        setIsMobileOpen(false);
-      },
-    },
-    {
-      id: "novel" as FeatureId,
-      icon: Book,
-      label: t("app.sidebar.novel"),
-      onClick: () => {
-        setIsMobileOpen(false);
-      },
-    },
-    {
-      id: "comic" as FeatureId,
-      icon: Palette,
-      label: t("app.sidebar.comic"),
-      onClick: () => {
-        setIsMobileOpen(false);
-      },
-    },
-    {
-      id: "audio" as FeatureId,
-      icon: Music,
-      label: t("app.sidebar.audio"),
-      onClick: () => {
-        setIsMobileOpen(false);
-      },
-    },
-    {
-      id: "video" as FeatureId,
-      icon: Film,
-      label: t("app.sidebar.video"),
-      onClick: () => {
-        setIsMobileOpen(false);
-      },
-    },
-    {
-      id: "models" as FeatureId,
-      icon: Database,
-      label: t("app.sidebar.models"),
-      onClick: () => {
-        setIsMobileOpen(false);
-      },
-    },
-    {
-      id: "history" as FeatureId,
-      icon: History,
-      label: t("app.sidebar.history"),
-      onClick: () => {
-        setIsMobileOpen(false);
-      },
+      title: "引擎与管理",
+      items: [
+        {
+          id: "models",
+          href: "/models",
+          icon: Database,
+          label: "模型与工具 API",
+          badge: () => (enabledApiCount() > 0 ? String(enabledApiCount()) : undefined),
+        },
+        { id: "history", href: "/history", icon: History, label: t("app.sidebar.history") },
+      ],
     },
   ]);
 
-  // 过滤出已启用的功能模块
-  const enabledSidebarItems = createMemo(() => 
-    sidebarItems().filter(item => isFeatureEnabled(item.id))
+  const filteredGroups = createMemo(() =>
+    groups()
+      .map((g) => ({
+        ...g,
+        items: g.items.filter(
+          (item) => item.id === "home" || item.id === "studio" || isFeatureEnabled(item.id)
+        ),
+      }))
+      .filter((g) => g.items.length > 0)
   );
+
+  const isActive = (href: string) => {
+    if (href === "/") return location.pathname === "/";
+    return location.pathname === href || location.pathname.startsWith(`${href}/`);
+  };
+
+  const handleNewChat = () => {
+    const sid = createSession(modelStore.getDefaultFullModelId());
+    setIsMobileOpen(false);
+    navigate(`/chat/${sid}`);
+  };
+
+  const toggleTheme = () => {
+    setTheme(resolvedTheme() === "dark" ? "light" : "dark");
+  };
 
   return (
     <>
-      {/* Mobile menu button */}
+      {/* 移动端菜单按钮 */}
       <Button
-        variant="ghost"
+        variant="outline"
         size="icon"
-        class="sm:hidden fixed top-4 left-4 z-50"
+        class="sm:hidden fixed top-3 left-3 z-50 studio-glass shadow-sm"
         onClick={() => setIsMobileOpen(!isMobileOpen())}
       >
         <Show when={isMobileOpen()} fallback={<Menu class="h-5 w-5" />}>
@@ -138,198 +149,324 @@ export default function Sidebar(props: SidebarProps) {
         </Show>
       </Button>
 
-      {/* Sidebar */}
+      {/* 桌面端侧边栏 */}
       <aside
         class={cn(
-          "relative transition-all duration-300 ease-in-out",
-          "bg-card border-r border-border",
-          props.mode === 'minimized' ? "w-12 h-12 rounded-full shadow-2xl border bg-card flex items-center justify-center overflow-hidden cursor-pointer hover:bg-muted" :
-          props.mode === 'collapsed' ? "w-16 shadow-2xl border-none bg-card/90 backdrop-blur-sm rounded-xl overflow-hidden" : "w-64 h-screen",
+          "relative transition-all duration-300 ease-in-out border-border",
+          props.mode === "minimized"
+            ? "w-12 h-12 rounded-full shadow-2xl border bg-gradient-to-br from-primary to-violet-600 text-primary-foreground flex items-center justify-center overflow-hidden cursor-pointer hover:scale-105"
+            : props.mode === "collapsed"
+            ? "w-16 shadow-xl border studio-glass rounded-2xl overflow-hidden"
+            : "w-64 h-screen border-r bg-card/95 backdrop-blur-md",
           "hidden sm:flex sm:flex-col sm:shrink-0"
         )}
         onMouseDown={(e) => {
-            // Track start position for click detection in minimized mode
-            if (props.mode === 'minimized') {
-                 // Store coordinates on the element dataset or a transient variable if possible
-                 // Using data attributes for stateless handling in event bubbling catch
-                 const target = e.currentTarget as HTMLElement;
-                 target.dataset.startX = e.clientX.toString();
-                 target.dataset.startY = e.clientY.toString();
-            }
+          if (props.mode === "minimized") {
+            const target = e.currentTarget as HTMLElement;
+            target.dataset.startX = e.clientX.toString();
+            target.dataset.startY = e.clientY.toString();
+          }
         }}
         onClick={(e) => {
-            if (props.mode === 'minimized') {
-                e.stopPropagation(); 
-                
-                // Check drag distance
-                const target = e.currentTarget as HTMLElement;
-                const startX = parseFloat(target.dataset.startX || "0");
-                const startY = parseFloat(target.dataset.startY || "0");
-                const dist = Math.sqrt(Math.pow(e.clientX - startX, 2) + Math.pow(e.clientY - startY, 2));
-
-                if (dist < 5) {
-                    props.setMode('collapsed');
-                }
-            }
+          if (props.mode === "minimized") {
+            e.stopPropagation();
+            const target = e.currentTarget as HTMLElement;
+            const startX = parseFloat(target.dataset.startX || "0");
+            const startY = parseFloat(target.dataset.startY || "0");
+            const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+            if (dist < 5) props.setMode("collapsed");
+          }
         }}
       >
-        <Show when={props.mode !== 'minimized'} fallback={
-             <img src="/icon.png" alt="App" class="h-8 w-8 object-contain pointer-events-none" />
-        }>
-            <div class="flex h-full flex-col">
-              {/* Header */}
-              <div class="flex h-16 items-center border-b border-border px-4 gap-3 min-w-0">
-                <button 
-                    class="cursor-pointer bg-transparent border-none p-0 outline-none flex items-center" 
-                    onClick={() => props.setMode('minimized')} 
-                    title="Minimize to Icon"
-                >
-                    <img 
-                      src="/icon.png" 
-                      alt="App Icon" 
-                      class={cn(
-                        "h-8 w-8 shrink-0 object-contain hover:scale-110 transition-transform",
-                        props.mode === 'collapsed' && "mx-auto"
-                      )} 
-                    />
-                </button>
-                <Show when={props.mode === 'expanded'}>
-                  <h2 class="text-lg font-semibold truncate min-w-0">{t("app.title")}</h2>
+        <Show
+          when={props.mode !== "minimized"}
+          fallback={
+            <div class="flex items-center justify-center w-full h-full" title="展开导航">
+              <Sparkles class="h-5 w-5" />
+            </div>
+          }
+        >
+          <div class="flex flex-col h-full p-3 gap-3">
+            {/* 品牌头部 */}
+            <div
+              class={cn(
+                "flex items-center px-1",
+                props.mode === "collapsed" ? "justify-center" : "justify-between"
+              )}
+            >
+              <a
+                href="/"
+                class="flex items-center gap-2.5 min-w-0 group"
+                title="Seeker AI Studio"
+              >
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet-500 text-primary-foreground shadow-sm shadow-primary/25 transition-transform group-hover:scale-105">
+                  <Sparkles class="h-4 w-4" />
+                </div>
+                <Show when={props.mode === "expanded"}>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold tracking-tight truncate">Seeker Studio</div>
+                    <div class="text-[10px] text-muted-foreground leading-none">
+                      AI Creative Hub
+                    </div>
+                  </div>
                 </Show>
-              </div>
-    
-              {/* Navigation */}
-              <nav class="flex-1 overflow-y-auto space-y-1">
-                <For each={enabledSidebarItems()}>
-                  {(item) => {
-                    const href = item.id === "inference" ? "/" : `/${item.id}`;
-                    return (
-                      <A href={href} class="block">
-                        <Button
-                          variant="ghost"
-                          class={cn(
-                            "w-full justify-start gap-3",
-                            props.mode === 'collapsed' ? "px-2" : "px-3"
-                          )}
-                          onClick={item.onClick}
-                        >
-                          <item.icon class={cn("h-5 w-5 shrink-0", props.mode === 'collapsed' && "mx-auto")} />
-                          <Show when={props.mode === 'expanded'}>
-                            <span class="truncate">{item.label}</span>
-                          </Show>
-                        </Button>
-                      </A>
-                    );
-                  }}
-                </For>
-              </nav>
-    
-              <Separator />
-    
-              {/* Footer - Settings and Collapse Button */}
-              <div class="p-4 space-y-1">
-                <A href="/settings" class="block">
-                  <Button
-                    variant="ghost"
-                    class={cn(
-                      "w-full justify-start gap-3",
-                      props.mode === 'collapsed' ? "px-2" : "px-3"
-                    )}
-                  >
-                    <Settings class={cn("h-5 w-5 shrink-0", props.mode === 'collapsed' && "mx-auto")} />
-                    <Show when={props.mode === 'expanded'}>
-                      <span class="truncate">{t("app.sidebar.settings")}</span>
-                    </Show>
-                  </Button>
-                </A>
+              </a>
+
+              <Show when={props.mode === "expanded"}>
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => props.setMode(props.mode === 'expanded' ? 'collapsed' : 'expanded')}
-                  class={cn(
-                    "w-full",
-                    props.mode === 'collapsed' ? "px-2" : "px-3 justify-start gap-3"
-                  )}
+                  class="h-7 w-7 text-muted-foreground hover:text-foreground shrink-0"
+                  onClick={() => props.setMode("collapsed")}
+                  title="收起侧边栏"
                 >
-                  <Show when={props.mode === 'collapsed'} fallback={<ChevronLeft class="h-4 w-4" />}>
+                  <ChevronLeft class="h-4 w-4" />
+                </Button>
+              </Show>
+            </div>
+
+            {/* 新建对话 & Ctrl+K 搜索 */}
+            <Show
+              when={props.mode === "expanded"}
+              fallback={
+                <div class="flex flex-col items-center gap-1.5">
+                  <Button
+                    size="icon"
+                    class="h-9 w-9 rounded-xl shadow-sm shadow-primary/20"
+                    onClick={handleNewChat}
+                    title="新建对话"
+                  >
+                    <Plus class="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    class="h-8 w-8 rounded-lg text-muted-foreground"
+                    onClick={() => props.setMode("expanded")}
+                    title="展开侧边栏"
+                  >
                     <ChevronRight class="h-4 w-4" />
+                  </Button>
+                </div>
+              }
+            >
+              <div class="space-y-2">
+                <Button
+                  class="w-full justify-start gap-2 rounded-xl shadow-sm shadow-primary/20 bg-gradient-to-r from-primary to-violet-600 hover:opacity-95 text-primary-foreground"
+                  onClick={handleNewChat}
+                >
+                  <Plus class="h-4 w-4" />
+                  <span>新建 AI 对话</span>
+                </Button>
+
+                <button
+                  type="button"
+                  onClick={() => props.onOpenSearch?.()}
+                  class="flex w-full items-center justify-between rounded-xl border bg-muted/45 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+                >
+                  <span class="flex items-center gap-2">
+                    <Search class="h-3.5 w-3.5" />
+                    快速跳转...
+                  </span>
+                  <kbd class="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono">
+                    Ctrl K
+                  </kbd>
+                </button>
+              </div>
+            </Show>
+
+            {/* 分组导航 */}
+            <nav class="flex-1 overflow-y-auto space-y-4 pr-0.5">
+              <For each={filteredGroups()}>
+                {(group) => (
+                  <div class="space-y-1">
+                    <Show when={props.mode === "expanded"}>
+                      <div class="px-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/75">
+                        {group.title}
+                      </div>
+                    </Show>
+                    <For each={group.items}>
+                      {(item) => {
+                        const Icon = item.icon;
+                        const active = () => isActive(item.href);
+                        return (
+                          <a
+                            href={item.href}
+                            class={cn(
+                              "group relative flex items-center rounded-xl text-sm font-medium transition-all",
+                              props.mode === "collapsed"
+                                ? "justify-center p-2.5"
+                                : "gap-2.5 px-2.5 py-2",
+                              active()
+                                ? "bg-accent text-accent-foreground shadow-xs"
+                                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                            )}
+                            title={props.mode === "collapsed" ? item.label : undefined}
+                          >
+                            <Show when={active() && props.mode === "expanded"}>
+                              <span class="absolute left-0 top-1/2 h-4 w-1 -translate-y-1/2 rounded-r-full bg-primary" />
+                            </Show>
+                            <Icon
+                              class={cn(
+                                "h-4 w-4 shrink-0 transition-colors",
+                                active() ? "text-primary" : "group-hover:text-foreground"
+                              )}
+                            />
+                            <Show when={props.mode === "expanded"}>
+                              <span class="truncate flex-1">{item.label}</span>
+                              <Show when={item.badge?.()}>
+                                {(b) => (
+                                  <span class="rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                                    {b()}
+                                  </span>
+                                )}
+                              </Show>
+                            </Show>
+                          </a>
+                        );
+                      }}
+                    </For>
+                  </div>
+                )}
+              </For>
+            </nav>
+
+            {/* 底部状态与快捷操作 */}
+            <div class="border-t pt-2.5 space-y-2">
+              <Show when={props.mode === "expanded"}>
+                <a
+                  href="/models"
+                  class="flex items-center justify-between rounded-xl border bg-muted/35 px-2.5 py-2 text-xs transition-colors hover:border-primary/40 hover:bg-muted/60"
+                >
+                  <div class="min-w-0">
+                    <div class="text-[10px] text-muted-foreground">默认模型</div>
+                    <div class="font-medium truncate text-foreground">
+                      {modelStore.state.defaultModelId}
+                    </div>
+                  </div>
+                  <span class="h-2 w-2 rounded-full bg-emerald-500 shrink-0 shadow-[0_0_8px_rgba(16,185,129,0.7)]" />
+                </a>
+              </Show>
+
+              <div
+                class={cn(
+                  "flex items-center gap-1",
+                  props.mode === "collapsed" ? "flex-col" : "justify-between"
+                )}
+              >
+                <a
+                  href="/settings"
+                  class={cn(
+                    "flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors flex-1",
+                    isActive("/settings")
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                    props.mode === "collapsed" && "justify-center px-2"
+                  )}
+                  title={t("app.sidebar.settings")}
+                >
+                  <Settings class="h-4 w-4 shrink-0" />
+                  <Show when={props.mode === "expanded"}>
+                    <span class="truncate">{t("app.sidebar.settings")}</span>
                   </Show>
-                  <Show when={props.mode === 'expanded'}>
-                    <span class="truncate">{t("app.sidebar.collapse")}</span>
+                </a>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  class="h-8 w-8 rounded-xl text-muted-foreground hover:text-foreground shrink-0"
+                  onClick={toggleTheme}
+                  title={resolvedTheme() === "dark" ? "切换浅色模式" : "切换深色模式"}
+                >
+                  <Show when={resolvedTheme() === "dark"} fallback={<Moon class="h-4 w-4" />}>
+                    <Sun class="h-4 w-4" />
                   </Show>
                 </Button>
               </div>
             </div>
+          </div>
         </Show>
       </aside>
 
-      {/* Mobile sidebar overlay */}
+      {/* 移动端抽屉 */}
       <Show when={isMobileOpen()}>
         <div
-          class="fixed inset-0 z-30 bg-background/80 backdrop-blur-sm sm:hidden"
+          class="sm:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs"
           onClick={() => setIsMobileOpen(false)}
-        />
-        <aside
-          class={cn(
-            "fixed left-0 top-0 z-40 h-screen w-64 transition-transform duration-300",
-            "bg-card border-r border-border",
-            isMobileOpen() ? "translate-x-0" : "-translate-x-full"
-          )}
         >
-          <div class="flex h-full flex-col">
-            <div class="flex h-16 items-center justify-between border-b border-border px-4 gap-3 min-w-0">
-              <div class="flex items-center gap-3 min-w-0 flex-1">
-                <img 
-                  src="/icon.png" 
-                  alt="App Icon" 
-                  class="h-8 w-8 shrink-0 object-contain" 
-                />
-                <h2 class="text-lg font-semibold truncate min-w-0">{t("app.title")}</h2>
+          <aside
+            class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r bg-card p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div class="flex items-center justify-between pb-3 border-b">
+              <div class="flex items-center gap-2">
+                <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet-500 text-primary-foreground">
+                  <Sparkles class="h-4 w-4" />
+                </div>
+                <span class="font-bold">Seeker Studio</span>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                class="shrink-0"
-                onClick={() => setIsMobileOpen(false)}
-              >
-                <X class="h-5 w-5" />
+              <Button variant="ghost" size="icon" onClick={() => setIsMobileOpen(false)}>
+                <X class="h-4 w-4" />
               </Button>
             </div>
-            <nav class="flex-1 overflow-y-auto p-4 space-y-1">
-              <For each={enabledSidebarItems()}>
-                {(item) => {
-                  const href = item.id === "inference" ? "/" : `/${item.id}`;
-                  return (
-                    <A href={href} onClick={item.onClick} class="block">
-                      <Button
-                        variant="ghost"
-                        class="w-full justify-start gap-3 px-3"
-                      >
-                        <item.icon class="h-5 w-5" />
-                        <span>{item.label}</span>
-                      </Button>
-                    </A>
-                  );
-                }}
+
+            <div class="py-3">
+              <Button class="w-full gap-2 rounded-xl" onClick={handleNewChat}>
+                <Plus class="h-4 w-4" />
+                新建 AI 对话
+              </Button>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto space-y-4">
+              <For each={filteredGroups()}>
+                {(group) => (
+                  <div class="space-y-1">
+                    <div class="px-2 text-[11px] font-medium uppercase text-muted-foreground">
+                      {group.title}
+                    </div>
+                    <For each={group.items}>
+                      {(item) => {
+                        const Icon = item.icon;
+                        return (
+                          <a
+                            href={item.href}
+                            onClick={() => setIsMobileOpen(false)}
+                            class={cn(
+                              "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium",
+                              isActive(item.href)
+                                ? "bg-accent text-accent-foreground"
+                                : "text-muted-foreground hover:bg-muted"
+                            )}
+                          >
+                            <Icon class="h-4 w-4" />
+                            <span>{item.label}</span>
+                          </a>
+                        );
+                      }}
+                    </For>
+                  </div>
+                )}
               </For>
             </nav>
-            <Separator />
-            <div class="p-4">
-              <A href="/settings" onClick={() => setIsMobileOpen(false)}>
-                <Button
-                  variant="ghost"
-                  class="w-full justify-start gap-3 px-3"
-                >
-                  <Settings class="h-5 w-5" />
-                  <span>{t("app.sidebar.settings")}</span>
-                </Button>
-              </A>
+
+            <div class="border-t pt-3 flex items-center justify-between gap-2">
+              <a
+                href="/settings"
+                onClick={() => setIsMobileOpen(false)}
+                class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted flex-1"
+              >
+                <Settings class="h-4 w-4" />
+                <span>{t("app.sidebar.settings")}</span>
+              </a>
+              <Button variant="ghost" size="icon" onClick={toggleTheme}>
+                <Show when={resolvedTheme() === "dark"} fallback={<Moon class="h-4 w-4" />}>
+                  <Sun class="h-4 w-4" />
+                </Show>
+              </Button>
             </div>
-          </div>
-        </aside>
+          </aside>
+        </div>
       </Show>
     </>
   );
 }
-
-

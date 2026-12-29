@@ -4,7 +4,7 @@
  * 用于检测 Ollama 服务状态和管理本地模型
  */
 
-import { createSignal, createEffect, onCleanup } from "solid-js";
+import { createSignal, createTrackedEffect, onCleanup } from "solid-js";
 import { updateOllamaModels, type ModelInfo } from "@/lib/store";
 
 // ============ 类型定义 ============
@@ -219,12 +219,12 @@ export function useOllama(options: UseOllamaOptions = {}) {
     }
 
     // 初始检查
-    createEffect(() => {
+    createTrackedEffect(() => {
         checkStatus();
     });
 
     // 自动轮询
-    createEffect(() => {
+    createTrackedEffect(() => {
         if (pollInterval > 0) {
             startPolling();
         }

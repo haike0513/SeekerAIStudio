@@ -1,9 +1,10 @@
+import { onMount } from "@/lib/solid-compat";
 /**
  * Workflow / Agent Orchestration Page
  * Features a node-based editor for defining AI agents and their tasks.
  */
 import type { Component } from "solid-js";
-import { createSignal, Show, onMount, createEffect, For } from "solid-js";
+import { createSignal, Show, createTrackedEffect, For } from "solid-js";
 import { useParams, useNavigate } from "@solidjs/router";
 import {
   addEdge,
@@ -12,7 +13,7 @@ import {
   Controls,
   Flow,
   Panel,
-} from "@ensolid/solidflow";
+} from "@/lib/flow";
 import type {
   Connection,
   Edge,
@@ -21,7 +22,7 @@ import type {
   NodeChange,
 
   FlowInstance,
-} from "@ensolid/solidflow";
+} from "@/lib/flow";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -500,7 +501,7 @@ export const WorkflowEditorPage: Component = () => {
   };
 
   // 自动保存（仅在加载完成后生效）
-  createEffect(() => {
+  createTrackedEffect(() => {
     // 如果还未加载完成，不执行保存
     if (!isLoaded()) return;
     

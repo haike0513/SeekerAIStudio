@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * ModelSelector 组件（SolidJS 版本）
  * 用于选择模型
  */
 
-import { type Component, type JSX, splitProps, Show } from "solid-js";
+import { type Component, Show } from "solid-js";
 import {
   Command,
   CommandDialog,

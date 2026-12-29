@@ -1,45 +1,57 @@
-import { createSignal, Show } from "solid-js";
-import { Router, Route, useLocation } from "@solidjs/router";
+import { createSignal, createMemo, Show, Loading } from "solid-js";
+import { createRouter, useLocation } from "@solidjs/router";
 import { useTheme } from "./lib/theme";
 import Sidebar from "./components/Sidebar";
+import { CommandPalette } from "./components/CommandPalette";
+import { StudioToaster } from "./components/StudioToaster";
 import { routes } from "./routes";
 import ChatHomePage from "./components/ChatHomePage";
 import ChatSessionPage from "./routes/chat";
+import HistoryPage from "./components/HistoryPage";
+import ImageStudioPage from "./components/ImageStudioPage";
 import { WorkflowEditorPage } from "./components/WorkflowEditorPage";
+import { modelStore } from "./lib/store";
+import { taskStore } from "./lib/store/task-store";
+import { Loader2, Sparkles, Search, Cpu } from "lucide-solid";
 import "./App.css";
 
-function Layout(props: { children: any }) {
-  // 初始化主题（useTheme hook 会自动应用主题）
+function getPageMeta(pathname: string): { title: string; subtitle: string } {
+  if (pathname === "/") return { title: "创作工作台", subtitle: "多模型 API 与多模态工坊总览" };
+  if (pathname.startsWith("/studio")) return { title: "AI 绘图工坊", subtitle: "ComfyUI / SD WebUI 专业三栏创作舞台" };
+  if (pathname.startsWith("/chat")) return { title: "AI 对话", subtitle: "多模型流式对话与角色预设" };
+  if (pathname.startsWith("/models")) return { title: "模型与引擎中心", subtitle: "云端 API、本地网关与 ComfyUI 管理" };
+  if (pathname.startsWith("/workflow")) return { title: "可视化工作流", subtitle: "多 Agent 与工具节点编排" };
+  if (pathname.startsWith("/novel")) return { title: "小说工坊", subtitle: "世界观设定与长篇创作" };
+  if (pathname.startsWith("/comic")) return { title: "漫画分镜", subtitle: "分镜脚本与绘图创作" };
+  if (pathname.startsWith("/audio")) return { title: "音频工坊", subtitle: "语音与音频素材制作" };
+  if (pathname.startsWith("/video")) return { title: "视频工坊", subtitle: "视频分镜与素材管理" };
+  if (pathname.startsWith("/history")) return { title: "对话历史中心", subtitle: "全文检索与 Markdown 导出" };
+  if (pathname.startsWith("/settings")) return { title: "系统设置", subtitle: "主题、语言、日志与模块配置" };
+  return { title: "Seeker Studio", subtitle: "AI Creative Hub" };
+}
+
+function Layout(props: { children?: any }) {
   useTheme();
-  
-  // Sidebar 模式状态
-  const [sidebarMode, setSidebarMode] = createSignal<import('./components/Sidebar').SidebarMode>('expanded');
-  const isSidebarCollapsed = () => sidebarMode() !== 'expanded';
-  
-  // 浮动位置状态
+
+  const [sidebarMode, setSidebarMode] = createSignal<import("./components/Sidebar").SidebarMode>("expanded");
+  const [commandOpen, setCommandOpen] = createSignal(false);
+  const isSidebarCollapsed = () => sidebarMode() !== "expanded";
+
   const [position, setPosition] = createSignal({ x: 20, y: 80 });
   const [isDragging, setIsDragging] = createSignal(false);
   const [dragOffset, setDragOffset] = createSignal({ x: 0, y: 0 });
 
   const handleMouseDown = (e: MouseEvent) => {
-    // 只有在折叠状态下，且点击的不是按钮时才允许拖拽
-    // 简单的判定：如果点击的是 button 或 button 内部，则不拖拽
     if (!isSidebarCollapsed()) return;
-    
-    // 向上寻找最近的 button 祖先
     const target = e.target as HTMLElement;
-    const button = target.closest('button');
-    if (button) return;
-
-    if (e.target instanceof Element && (e.target.closest('a') || e.target.closest('input'))) return;
+    if (target.closest("button")) return;
+    if (e.target instanceof Element && (e.target.closest("a") || e.target.closest("input"))) return;
 
     setIsDragging(true);
     setDragOffset({
       x: e.clientX - position().x,
-      y: e.clientY - position().y
+      y: e.clientY - position().y,
     });
-    
-    // 防止选中文本
     e.preventDefault();
   };
 
@@ -47,7 +59,7 @@ function Layout(props: { children: any }) {
     if (isDragging()) {
       setPosition({
         x: e.clientX - dragOffset().x,
-        y: e.clientY - dragOffset().y
+        y: e.clientY - dragOffset().y,
       });
     }
   };
@@ -56,87 +68,164 @@ function Layout(props: { children: any }) {
     setIsDragging(false);
   };
 
-  // 全局监听鼠标事件以处理拖拽释放
-  // 注意：在真实应用中最好使用 window.addEventListener 并在 cleanup 时移除
-  // 这里简化处理，直接放在外层 div 上
-  
-  // 检查当前路由，决定是否使用 container
   const location = useLocation();
-  const isFullScreenPage = () => 
+  const pageMeta = createMemo(() => getPageMeta(location.pathname));
+
+  // 专业分栏 / 画布类页面采用无内边距沉浸式布局
+  const isFullScreenPage = () =>
+    location.pathname.startsWith("/studio") ||
+    location.pathname.startsWith("/models") ||
+    location.pathname.startsWith("/settings") ||
+    (location.pathname.startsWith("/chat/") && location.pathname !== "/chat") ||
     (location.pathname.startsWith("/workflow/") && location.pathname !== "/workflow") ||
     (location.pathname.startsWith("/novel/") && location.pathname !== "/novel") ||
     (location.pathname.startsWith("/comic/") && location.pathname !== "/comic") ||
     (location.pathname.startsWith("/audio/") && location.pathname !== "/audio") ||
     (location.pathname.startsWith("/video/") && location.pathname !== "/video");
 
+  const runningTask = createMemo(() => taskStore.tasks().find((t) => t.status === "running"));
+
   return (
-    <div 
-      class="flex h-screen w-screen overflow-hidden bg-background relative"
+    <div
+      class="flex h-screen w-screen overflow-hidden bg-background studio-ambient-bg relative"
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
     >
-      {/* Sidebar - Fixed Position for Floating Effect */}
-      <div 
+      {/* 全局柔和极光环境层 */}
+      <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div class="studio-aurora-blob absolute -top-36 left-1/4 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
+        <div class="studio-aurora-blob-delayed absolute top-1/3 -right-24 h-80 w-80 rounded-full bg-violet-500/8 blur-3xl" />
+      </div>
+
+      <div
         class={`fixed z-50 transition-all duration-300 ease-out ${
-          isSidebarCollapsed() ? 'w-auto cursor-move' : 'w-64 h-full left-0 top-0 cursor-default'
+          isSidebarCollapsed() ? "w-auto cursor-move" : "w-64 h-full left-0 top-0 cursor-default"
         }`}
-        style={isSidebarCollapsed() ? {
-            left: `${position().x}px`,
-            top: `${position().y}px`,
-            height: 'auto',
-            'max-height': '80vh'
-        } : {}}
+        style={
+          isSidebarCollapsed()
+            ? {
+                left: `${position().x}px`,
+                top: `${position().y}px`,
+                height: "auto",
+                "max-height": "80vh",
+              }
+            : {}
+        }
         onMouseDown={handleMouseDown}
       >
-        <Sidebar 
+        <Sidebar
           mode={sidebarMode()}
           setMode={setSidebarMode}
           isCollapsed={isSidebarCollapsed}
+          onOpenSearch={() => setCommandOpen(true)}
         />
       </div>
 
-      {/* Main Content - Padded based on sidebar state */}
-      <main 
-        class={`flex-1 h-full overflow-y-auto transition-all duration-300 ease-in-out ${
-          isSidebarCollapsed() ? 'ml-0' : 'ml-64'
+      {/* 主内容区域（含顶部全局应用栏） */}
+      <div
+        class={`relative z-10 flex flex-1 flex-col h-full min-w-0 transition-all duration-300 ease-in-out ${
+          isSidebarCollapsed() ? "ml-0" : "sm:ml-64 ml-0"
         }`}
       >
-        <Show 
-          when={!isFullScreenPage()}
-          fallback={props.children}
-        >
-          <div class="container mx-auto p-4 lg:p-6 max-w-7xl pt-4">
-             {/* Add top padding to account for potential float overlap if needed, though usually standard padding is enough */}
-             {/* If collapsed, it overlays. We might want to add a spacer or just let it overlay. 
-                 Given 'provide more space', overlay is likely desired. 
-                 But to avoid obscuring content, we might want a small margin or just rely on the user to collapse/expand. 
-                 Let's stick to ml-0 for collapsed to truly float over.
-              */}
-            <div class={`transition-all duration-300`}>
-                {props.children}
-            </div>
+        {/* 全局顶部应用栏 */}
+        <header class="h-[3.25rem] shrink-0 border-b bg-card/75 backdrop-blur-md px-5 flex items-center justify-between gap-4 z-30">
+          <div class="flex items-center gap-2.5 min-w-0 pl-10 sm:pl-0">
+            <h1 class="text-sm font-semibold tracking-tight truncate">{pageMeta().title}</h1>
+            <span class="hidden md:inline text-xs text-muted-foreground truncate">
+              · {pageMeta().subtitle}
+            </span>
           </div>
-        </Show>
-      </main>
+
+          <div class="flex items-center gap-2 shrink-0">
+            {/* 全局运行中任务胶囊 */}
+            <Show when={runningTask()}>
+              {(task) => (
+                <div class="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs text-primary">
+                  <Loader2 class="h-3 w-3 animate-spin" />
+                  <span class="font-medium max-w-[160px] truncate">{task().detail || task().label}</span>
+                </div>
+              )}
+            </Show>
+
+            <a
+              href="/models"
+              class="hidden sm:inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-2.5 py-1 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors"
+              title="切换默认大模型"
+            >
+              <Cpu class="h-3 w-3 text-primary" />
+              <span class="max-w-[140px] truncate font-medium text-foreground">
+                {modelStore.state.defaultModelId}
+              </span>
+            </a>
+
+            <a
+              href="/studio"
+              class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/20 transition-colors"
+            >
+              <Sparkles class="h-3 w-3" />
+              <span class="hidden sm:inline">绘图工坊</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              class="inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              title="全局快捷指令 (Ctrl+K)"
+            >
+              <Search class="h-3 w-3" />
+              <kbd class="hidden sm:inline font-mono text-[10px]">Ctrl K</kbd>
+            </button>
+          </div>
+        </header>
+
+        <main class="flex-1 min-h-0 overflow-y-auto">
+          <Show when={!isFullScreenPage()} fallback={props.children}>
+            <div class="mx-auto w-full max-w-6xl px-5 py-6 lg:px-8 lg:py-8">
+              {props.children}
+            </div>
+          </Show>
+        </main>
+      </div>
+
+      <CommandPalette open={commandOpen} setOpen={setCommandOpen} />
+      <StudioToaster />
     </div>
   );
 }
 
+const appRoutes = [
+  ...routes
+    .filter((route) => route.path !== "/chat")
+    .map((route) => ({
+      path: route.path,
+      component: route.component,
+    })),
+  { path: "/studio", component: ImageStudioPage },
+  { path: "/chat", component: ChatHomePage },
+  { path: "/chat/:sessionId", component: ChatSessionPage },
+  { path: "/history", component: HistoryPage },
+  { path: "/workflow/:id", component: WorkflowEditorPage },
+];
+
+const Router = createRouter({ routes: appRoutes });
+
 function App() {
   return (
-    <Router root={(props) => <Layout>{props.children}</Layout>}>
-      {routes
-        .filter((route) => route.path !== "/chat") // 过滤掉旧的/chat路由
-        .map((route) => (
-          <Route path={route.path} component={route.component} />
-        ))}
-      {/* Chat首页 - 默认展示推荐内容 */}
-      <Route path="/chat" component={ChatHomePage} />
-      {/* Chat会话页面 - 有sessionId时显示 */}
-      <Route path="/chat/:sessionId" component={ChatSessionPage} />
-      {/* 工作流编辑页面 - 有id时显示 */}
-      <Route path="/workflow/:id" component={WorkflowEditorPage} />
+    <Router>
+      {(props) => (
+        <Layout>
+          <Loading
+            fallback={
+              <div class="flex h-64 items-center justify-center text-sm text-muted-foreground">
+                正在加载模块...
+              </div>
+            }
+          >
+            {props.children}
+          </Loading>
+        </Layout>
+      )}
     </Router>
   );
 }

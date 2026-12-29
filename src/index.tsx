@@ -1,6 +1,6 @@
 /* @refresh reload */
-import { render } from "solid-js/web";
-import App from "./App";
+import { render } from "@solidjs/web";
 import "./index.css";
+import App from "./App";
 
 render(() => <App />, document.getElementById("root") as HTMLElement);

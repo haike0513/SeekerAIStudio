@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Chat 组件（SolidJS 版本）
  * 整合 Message 和 PromptInput 组件，提供完整的聊天界面
  */
 
-import { type Component, type JSX, For, Show, splitProps } from "solid-js";
+import { type Component, For, Show } from "solid-js";
 import { useChat, type UseChatHelpers } from "@/lib/solidjs/use-chat";
 import { Message, MessageContent, MessageActions } from "./message";
 import { PromptInput, PromptInputProvider } from "./prompt-input";

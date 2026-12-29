@@ -1,5 +1,6 @@
-﻿import type { ComponentProps, ValidComponent } from "solid-js"
-import { splitProps } from "solid-js"
+import { splitProps } from "@/lib/solid-compat";
+﻿import type { ComponentProps, ValidComponent } from "solid-js";
+
 import { Accordion as AccordionPrimitive } from "@kobalte/core/accordion"
 
 import { cx } from "@/lib/cva"

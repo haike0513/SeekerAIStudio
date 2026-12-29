@@ -1,4 +1,5 @@
-import { splitProps, type ComponentProps, type ValidComponent } from "solid-js"
+import { splitProps } from "@/lib/solid-compat";
+import { type ComponentProps, type ValidComponent } from "solid-js";
 import { Switch as SwitchPrimitive } from "@kobalte/core/switch"
 
 import { cx } from "@/lib/cva"

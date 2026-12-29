@@ -1,5 +1,5 @@
 import { Component } from "solid-js";
-import { Handle, NodeComponentProps } from "@ensolid/solidflow";
+import { Handle, NodeComponentProps } from "@/lib/flow";
 import { Image as ImageIcon } from "lucide-solid";
 
 export const ImageGenNode: Component<NodeComponentProps> = (props) => {

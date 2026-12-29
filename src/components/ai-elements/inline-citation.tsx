@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { onMount, splitProps } from "@/lib/solid-compat";
 /**
  * InlineCitation 组件（SolidJS 版本）
  * 用于显示内联引用
  */
 
-import { type Component, type JSX, createContext, useContext, createSignal, onMount, onCleanup, splitProps } from "solid-js";
+import { type Component, createContext, useContext, createSignal, onCleanup } from "solid-js";
 import { Badge } from "@/components/ui/badge";
 import {
   Carousel,
@@ -130,11 +132,11 @@ export const InlineCitationCarousel: Component<InlineCitationCarouselProps> = (p
   };
 
   return (
-    <CarouselApiContext.Provider value={api()}>
+    <CarouselApiContext value={api()}>
       <Carousel class={cn("w-full", props.class)} setAPI={handleSetApi} {...rest}>
         {props.children}
       </Carousel>
-    </CarouselApiContext.Provider>
+    </CarouselApiContext>
   );
 };
 

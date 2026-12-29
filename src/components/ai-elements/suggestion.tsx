@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Suggestion 组件（SolidJS 版本）
  * 用于显示建议按钮列表
  */
 
-import { type Component, type JSX, For, splitProps } from "solid-js";
+import { type Component, For } from "solid-js";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 

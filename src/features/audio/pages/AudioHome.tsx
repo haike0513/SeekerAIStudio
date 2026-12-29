@@ -1,5 +1,4 @@
 import { Component } from "solid-js";
-import { A } from "@solidjs/router";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
 import { Music, Plus } from "lucide-solid";
@@ -21,7 +20,7 @@ const AudioHome: Component = () => {
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <A href={`/audio/${state.id}`} class="block group">
+          <a href={`/audio/${state.id}`} class="block group">
             <Card class="h-full transition-colors hover:bg-muted/50 border-primary/20 bg-secondary/5">
                 <CardHeader>
                   <CardTitle class="group-hover:text-primary transition-colors flex items-center gap-2">
@@ -48,7 +47,7 @@ const AudioHome: Component = () => {
                   </div>
                 </CardFooter>
               </Card>
-            </A>
+            </a>
       </div>
     </div>
   );

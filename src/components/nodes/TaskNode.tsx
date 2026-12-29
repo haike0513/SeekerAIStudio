@@ -1,5 +1,5 @@
 import { Component } from "solid-js";
-import { Handle, NodeComponentProps } from "@ensolid/solidflow";
+import { Handle, NodeComponentProps } from "@/lib/flow";
 
 export const TaskNode: Component<NodeComponentProps> = (props) => {
   return (

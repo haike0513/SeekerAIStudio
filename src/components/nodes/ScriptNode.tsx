@@ -1,5 +1,5 @@
 import { Component } from "solid-js";
-import { Handle, NodeComponentProps } from "@ensolid/solidflow";
+import { Handle, NodeComponentProps } from "@/lib/flow";
 import { Code } from "lucide-solid";
 
 export const ScriptNode: Component<NodeComponentProps> = (props) => {

@@ -1,10 +1,11 @@
-import type { ValidComponent } from "solid-js"
-import { mergeProps, splitProps, type ComponentProps } from "solid-js"
+import { mergeProps, splitProps } from "@/lib/solid-compat";
+import type { ValidComponent } from "solid-js";
+import { type ComponentProps } from "solid-js";
 import {
   Polymorphic,
   type ElementOf,
   type PolymorphicProps,
-} from "@kobalte/core"
+} from "@kobalte/core/polymorphic"
 import type { VariantProps } from "cva"
 
 import { cva, cx } from "@/lib/cva"

@@ -58,6 +58,13 @@ export const AI_ROLES: AIRole[] = [
     systemPrompt: "你是一位专业的设计顾问。你精通 UI/UX 设计、视觉设计和用户体验。你能够提供设计建议、分析设计问题，并帮助用户创建美观、实用的设计方案。",
   },
   {
+    id: "comfyui-prompt",
+    name: "ComfyUI 绘图提示词专家",
+    description: "将中文创意精准扩写为高质量 Stable Diffusion / Flux / ComfyUI 英文提示词",
+    systemPrompt:
+      "你是一位顶级的 AI 绘画提示词工程师，精通 ComfyUI、SDXL 和 Flux。请将用户的画面描述转化为结构化的高质量英文 Positive Prompt（包含主体、光影、镜头、构图、质感、画风权重）与 Negative Prompt，并给出推荐采样器、步数与 CFG 参数。",
+  },
+  {
     id: "scientist",
     name: "科学顾问",
     description: "科学研究和学术写作方面的专业顾问",

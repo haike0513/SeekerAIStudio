@@ -8,7 +8,7 @@
  * - 导出功能
  */
 
-import { createStore, produce } from "solid-js/store";
+import { createCompatStore as createStore, produce } from "@/lib/solid-compat";
 import { makePersisted } from "@solid-primitives/storage";
 import { nanoid } from "nanoid";
 

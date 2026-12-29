@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * ChainOfThought 组件（SolidJS 版本）
  * 用于显示思维链过程
  */
 
-import { type Component, type JSX, type Accessor, createContext, useContext, createSignal, createMemo, splitProps, Show } from "solid-js";
+import { type Component, type Accessor, createContext, useContext, createSignal, createMemo, Show } from "solid-js";
 import { Badge } from "@/components/ui/badge";
 import {
   Collapsible,
@@ -63,14 +65,14 @@ export const ChainOfThought: Component<ChainOfThoughtProps> = (props) => {
   ]);
 
   return (
-    <ChainOfThoughtContext.Provider value={chainOfThoughtContext()}>
+    <ChainOfThoughtContext value={chainOfThoughtContext()}>
       <div
         class={cn("not-prose max-w-prose space-y-4", props.class)}
         {...rest}
       >
         {props.children}
       </div>
-    </ChainOfThoughtContext.Provider>
+    </ChainOfThoughtContext>
   );
 };
 

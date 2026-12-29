@@ -1,3 +1,4 @@
+import { onMount } from "@/lib/solid-compat";
 /**
  * 小说创作工作坊页面
  * 
@@ -10,7 +11,7 @@
  * 6. 导出 EPUB
  */
 
-import { Component, Show, For, createSignal, createEffect, onMount } from "solid-js";
+import { Component, Show, For, createSignal, createTrackedEffect } from "solid-js";
 import { useNavigate, useParams } from "@solidjs/router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -120,7 +121,7 @@ const NovelWorkshop: Component = () => {
     });
 
     // 根据项目状态设置初始步骤
-    createEffect(() => {
+    createTrackedEffect(() => {
         const p = project();
         if (p) {
             if (p.chapters.length > 0 && p.chapters.some(c => c.content)) {

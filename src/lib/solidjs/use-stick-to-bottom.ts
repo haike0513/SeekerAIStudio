@@ -3,11 +3,7 @@
  * 基于 https://github.com/stackblitz-labs/use-stick-to-bottom
  */
 
-import {
-	createSignal,
-	onCleanup,
-	type Accessor,
-} from "solid-js";
+import { createSignal, onCleanup, type Accessor } from "solid-js";
 
 export interface SpringAnimation {
 	/**

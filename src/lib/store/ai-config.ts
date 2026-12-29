@@ -1,4 +1,4 @@
-import { createStore } from "solid-js/store";
+import { createCompatStore as createStore } from "@/lib/solid-compat";
 import { makePersisted } from "@solid-primitives/storage";
 
 export interface AIProviderConfig {

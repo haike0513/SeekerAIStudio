@@ -1,4 +1,4 @@
-import { createStore } from "solid-js/store";
+import { createCompatStore as createStore } from "@/lib/solid-compat";
 
 export interface VideoClip {
   id: string;

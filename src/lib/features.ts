@@ -1,22 +1,20 @@
-import { createSignal, createEffect } from "solid-js";
+import { createSignal } from "solid-js";
 import { makePersisted } from "@solid-primitives/storage";
 
-export type FeatureId = 
-  | "inference" 
-  | "chat" 
-  | "workflow" 
-  | "novel" 
-  | "comic" 
-  | "audio" 
-  | "video" 
-  | "models" 
+export type FeatureId =
+  | "chat"
+  | "workflow"
+  | "novel"
+  | "comic"
+  | "audio"
+  | "video"
+  | "models"
   | "history";
 
 export type EnabledFeatures = Record<FeatureId, boolean>;
 
 // 默认所有功能都启用
 const defaultFeatures: EnabledFeatures = {
-  inference: true,
   chat: true,
   workflow: true,
   novel: true,

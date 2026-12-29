@@ -1,10 +1,6 @@
-import type { VoidProps } from "solid-js"
-import {
-  mergeProps,
-  splitProps,
-  type ComponentProps,
-  type ValidComponent,
-} from "solid-js"
+import { mergeProps, splitProps } from "@/lib/solid-compat";
+import type { VoidProps } from "solid-js";
+import { type ComponentProps, type ValidComponent } from "solid-js";
 import {
   Pagination as PaginationPrimitive,
   usePaginationContext,

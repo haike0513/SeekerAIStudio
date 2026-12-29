@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "@/lib/solid-compat";
 /**
  * Task 组件（SolidJS 版本）
  * 用于显示任务列表
  */
 
-import { type Component, type JSX, splitProps } from "solid-js";
+import { type Component } from "solid-js";
 import {
   Collapsible,
   CollapsibleContent,

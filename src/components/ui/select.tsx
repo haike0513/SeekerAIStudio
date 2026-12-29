@@ -1,5 +1,6 @@
-import type { ComponentProps, ValidComponent, VoidProps } from "solid-js"
-import { mergeProps, splitProps } from "solid-js"
+import { mergeProps, splitProps } from "@/lib/solid-compat";
+import type { ComponentProps, ValidComponent, VoidProps } from "solid-js";
+
 import { Select as SelectPrimitive } from "@kobalte/core/select"
 
 import { cx } from "@/lib/cva"
