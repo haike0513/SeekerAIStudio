@@ -11,7 +11,7 @@ import {
   PanelsTopLeft,
   Plus,
   Tv,
-} from "lucide-solid";
+} from "@lucide/solid";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";

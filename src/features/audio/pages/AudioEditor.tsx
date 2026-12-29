@@ -1,7 +1,7 @@
 import { Component, For, createSignal } from "solid-js";
 import { useAudioStore, AudioTrack } from "../stores/audioStore";
 import { Button } from "../../../components/ui/button";
-import { Play, Pause, SkipBack, Mic, Music, Volume2, Wand2, Plus } from "lucide-solid";
+import { Play, Pause, SkipBack, Mic, Music, Volume2, Wand2, Plus } from "@lucide/solid";
 
 const TrackComponent: Component<{ track: AudioTrack }> = (props) => {
     return (

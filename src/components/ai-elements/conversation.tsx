@@ -9,7 +9,7 @@ import { splitProps } from "@/lib/solid-compat";
 import { type Component, createContext, useContext, Show, createMemo } from "solid-js";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ArrowDown } from "lucide-solid";
+import { ArrowDown } from "@lucide/solid";
 import { useStickToBottom, type StickToBottomOptions } from "@/lib/solidjs/use-stick-to-bottom";
 
 type ConversationContextValue = {

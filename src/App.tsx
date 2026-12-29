@@ -1,4 +1,4 @@
-import { createSignal, createMemo, Show, Loading } from "solid-js";
+import { createSignal, createMemo, Show, Loading, lazy } from "solid-js";
 import { createRouter, useLocation } from "@solidjs/router";
 import { useTheme } from "./lib/theme";
 import Sidebar from "./components/Sidebar";
@@ -6,13 +6,9 @@ import { CommandPalette } from "./components/CommandPalette";
 import { StudioToaster } from "./components/StudioToaster";
 import { routes } from "./routes";
 import ChatHomePage from "./components/ChatHomePage";
-import ChatSessionPage from "./routes/chat";
-import HistoryPage from "./components/HistoryPage";
-import ImageStudioPage from "./components/ImageStudioPage";
-import { WorkflowEditorPage } from "./components/WorkflowEditorPage";
 import { modelStore } from "./lib/store";
 import { taskStore } from "./lib/store/task-store";
-import { Loader2, Sparkles, Search, Cpu } from "lucide-solid";
+import { Loader2, Sparkles, Search, Cpu } from "@lucide/solid";
 import "./App.css";
 import { useI18n } from "@/lib/i18n";
 
@@ -199,6 +195,13 @@ function Layout(props: { children?: any }) {
     </div>
   );
 }
+
+const ImageStudioPage = lazy(() => import("./components/ImageStudioPage"));
+const ChatSessionPage = lazy(() => import("./routes/chat"));
+const HistoryPage = lazy(() => import("./components/HistoryPage"));
+const WorkflowEditorPage = lazy(async () => ({
+  default: (await import("./components/WorkflowEditorPage")).WorkflowEditorPage,
+}));
 
 const appRoutes = [
   ...routes

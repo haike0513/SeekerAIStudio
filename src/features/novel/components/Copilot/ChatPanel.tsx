@@ -5,7 +5,7 @@ import { useNovelStore } from "@/features/novel/stores/novelStore";
 import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea"; 
-import { Send, Sparkles } from "lucide-solid";
+import { Send, Sparkles } from "@lucide/solid";
 
 // A simplified Chat Panel for the Novel Copilot
 export default function ChatPanel() {

@@ -20,7 +20,7 @@ import {
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowRight } from "lucide-solid";
+import { ArrowLeft, ArrowRight } from "@lucide/solid";
 
 export type InlineCitationProps = JSX.HTMLAttributes<HTMLSpanElement>;
 

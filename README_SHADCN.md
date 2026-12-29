@@ -14,7 +14,7 @@
 - `class-variance-authority` - 用于组件变体管理
 - `clsx` - 类名工具
 - `tailwind-merge` - Tailwind CSS 类名合并
-- `lucide-solid` - 图标库（SolidJS 版本）
+- `@lucide/solid` - 图标库（SolidJS 版本）
 
 ## 已创建的组件
 

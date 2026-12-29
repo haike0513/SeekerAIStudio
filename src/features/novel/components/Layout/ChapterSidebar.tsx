@@ -1,7 +1,7 @@
 import { Component, For } from "solid-js";
 import { useNovelStore } from "../../stores/novelStore";
 import { Button } from "../../../../components/ui/button";
-import { Plus, Trash, FileText } from "lucide-solid"; // Assuming icons
+import { Plus, Trash, FileText } from "@lucide/solid"; // Assuming icons
 
 const ChapterSidebar: Component<{ class?: string }> = (props) => {
   const { state, activeChapter, setActiveChapter, addChapter, deleteChapter } = useNovelStore();

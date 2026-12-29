@@ -7,7 +7,7 @@ import {
   onCleanup,
   Show,
 } from "solid-js";
-import { Clapperboard, Play, Plus, Scissors, Square } from "lucide-solid";
+import { Clapperboard, Play, Plus, Scissors, Square } from "@lucide/solid";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import ClipInspector from "./ClipInspector";

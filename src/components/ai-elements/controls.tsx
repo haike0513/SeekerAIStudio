@@ -10,7 +10,7 @@ import { splitProps } from "@/lib/solid-compat";
 
 import { type Component } from "solid-js";
 import { cn } from "@/lib/utils";
-import { ZoomIn, ZoomOut, Maximize2 } from "lucide-solid";
+import { ZoomIn, ZoomOut, Maximize2 } from "@lucide/solid";
 import { Button } from "@/components/ui/button";
 
 export type ControlsProps = JSX.HTMLAttributes<HTMLDivElement> & {

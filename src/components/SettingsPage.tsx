@@ -47,7 +47,7 @@ import {
   RotateCcw,
   CheckCircle2,
   Terminal,
-} from "lucide-solid";
+} from "@lucide/solid";
 
 type SettingsSection = "appearance" | "features" | "system" | "data" | "about";
 

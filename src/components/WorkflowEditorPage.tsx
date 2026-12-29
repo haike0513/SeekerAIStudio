@@ -43,7 +43,7 @@ import {
   Image as ImageIcon,
   Keyboard,
   CheckCircle,
-} from "lucide-solid";
+} from "@lucide/solid";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { WorkflowPropertyPanel } from "@/components/WorkflowPropertyPanel";
 import { getActiveProvider } from "@/lib/store/ai-config";

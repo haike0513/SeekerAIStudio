@@ -29,7 +29,7 @@ import {
   Layers,
   CheckCircle2,
   RefreshCw,
-} from "lucide-solid";
+} from "@lucide/solid";
 
 export const ComicEditor: Component = () => {
   const { activePage, updatePanelPrompt, updatePagePrompt, setPanelStatus, setPanelImage } =

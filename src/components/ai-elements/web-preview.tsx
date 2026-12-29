@@ -19,7 +19,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { ChevronDown } from "lucide-solid";
+import { ChevronDown } from "@lucide/solid";
 
 export type WebPreviewContextValue = {
   url: Accessor<string>;

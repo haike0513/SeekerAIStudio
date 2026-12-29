@@ -35,7 +35,7 @@ import {
   MessageSquare,
   Cpu,
   AlertCircle,
-} from "lucide-solid";
+} from "@lucide/solid";
 
 interface LocalChatMessage {
   id: string;

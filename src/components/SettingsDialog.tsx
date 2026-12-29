@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { aiConfig, setAiConfig, type AIProviderConfig } from "@/lib/store/ai-config";
-import { Settings, Plus, Trash, Check } from "lucide-solid";
+import { Settings, Plus, Trash, Check } from "@lucide/solid";
 
 export const SettingsDialog: Component<{
   open: boolean;

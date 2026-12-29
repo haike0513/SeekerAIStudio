@@ -15,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown, ExternalLink, MessageCircle } from "lucide-solid";
+import { ChevronDown, ExternalLink, MessageCircle } from "@lucide/solid";
 
 type Provider = {
   title: string;

@@ -12,7 +12,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import { Brain, ChevronDown } from "lucide-solid";
+import { Brain, ChevronDown } from "@lucide/solid";
 import { Shimmer } from "./shimmer";
 
 type ReasoningContextValue = {

@@ -11,7 +11,7 @@ import { useSessions } from "@/lib/solidjs/use-sessions";
 import { modelStore, setDefaultModel } from "@/lib/store";
 import { galleryStore } from "@/lib/store/gallery-store";
 import { toolStore } from "@/lib/tools";
-import { AI_ROLES } from "@/lib/ai";
+import { AI_ROLES } from "@/lib/ai/roles";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -30,7 +30,7 @@ import {
   Cpu,
   Wand2,
   MessageSquare,
-} from "lucide-solid";
+} from "@lucide/solid";
 
 const QUICK_PROMPTS = [
   {

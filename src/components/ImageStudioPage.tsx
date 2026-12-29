@@ -48,7 +48,7 @@ import {
   SlidersHorizontal,
   ChevronDown,
   ChevronUp,
-} from "lucide-solid";
+} from "@lucide/solid";
 
 const ASPECT_OPTIONS = [
   { id: "1:1", label: "1:1", desc: "方图", width: 1024, height: 1024, box: "w-4 h-4" },

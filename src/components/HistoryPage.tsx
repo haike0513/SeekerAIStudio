@@ -18,7 +18,7 @@ import {
   Clock,
   ArrowUpRight,
   Sparkles,
-} from "lucide-solid";
+} from "@lucide/solid";
 
 export default function HistoryPage() {
   const navigate = useNavigate();

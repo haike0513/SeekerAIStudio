@@ -17,7 +17,7 @@ import {
     PanelLeftClose,
     PanelLeft,
     Sparkles
-} from "lucide-solid";
+} from "@lucide/solid";
 import { useI18n } from "@/lib/i18n";
 
 // Store

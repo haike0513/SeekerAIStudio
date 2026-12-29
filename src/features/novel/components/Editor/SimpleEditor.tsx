@@ -2,7 +2,7 @@ import { Component, Show, createSignal, createTrackedEffect } from "solid-js";
 import { useNovelStore } from "../../stores/novelStore";
 import { Textarea } from "../../../../components/ui/textarea"; 
 import { Button } from "../../../../components/ui/button";
-import { Sparkles, Download } from "lucide-solid";
+import { Sparkles, Download } from "@lucide/solid";
 import { useChat } from "@/lib/solidjs/use-chat";
 import { LMStudioChatTransport } from "@/lib/ai/transport/lmstudio-transport";
 

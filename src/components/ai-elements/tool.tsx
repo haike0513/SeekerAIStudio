@@ -23,7 +23,7 @@ import {
   Clock,
   Wrench,
   XCircle,
-} from "lucide-solid";
+} from "@lucide/solid";
 import { CodeBlock } from "./code-block";
 
 export type ToolProps = CollapsibleProps;

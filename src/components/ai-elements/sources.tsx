@@ -12,7 +12,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import { Book, ChevronDown } from "lucide-solid";
+import { Book, ChevronDown } from "@lucide/solid";
 
 export type SourcesProps = import("@/components/ui/collapsible").CollapsibleProps;
 

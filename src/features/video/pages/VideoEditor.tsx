@@ -1,7 +1,7 @@
 import { Component, For, createSignal } from "solid-js";
 import { useVideoStore, VideoTrack } from "../stores/videoStore";
 import { Button } from "../../../components/ui/button";
-import { Play, Pause, SkipBack, Film, Music, Scissors, Wand2, Plus, Settings } from "lucide-solid";
+import { Play, Pause, SkipBack, Film, Music, Scissors, Wand2, Plus, Settings } from "@lucide/solid";
 
 const TimelineTrack: Component<{ track: VideoTrack }> = (props) => {
     return (

@@ -32,7 +32,7 @@ import {
   Star,
   ArrowUpRight,
   Square,
-} from "lucide-solid";
+} from "@lucide/solid";
 import {
   modelStore,
   updateProvider,

@@ -13,7 +13,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { X } from "lucide-solid";
+import { X } from "@lucide/solid";
 
 export type ArtifactProps = JSX.HTMLAttributes<HTMLDivElement>;
 

@@ -17,7 +17,7 @@ import {
     User,
     Bot,
     Sparkles
-} from "lucide-solid";
+} from "@lucide/solid";
 import {
     DropdownMenu,
     DropdownMenuContent,

@@ -7,7 +7,7 @@ import { For, Show, type Component } from "solid-js";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useSessions, type ChatSession } from "@/lib/solidjs/use-sessions";
-import { MessageSquare, Plus, Trash2, Clock, ChevronLeft } from "lucide-solid";
+import { MessageSquare, Plus, Trash2, Clock, ChevronLeft } from "@lucide/solid";
 
 export interface ChatHistoryListProps {
   class?: string;

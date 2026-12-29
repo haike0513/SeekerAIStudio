@@ -11,7 +11,7 @@ import { ButtonGroup, ButtonText } from "@/components/ui/button-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { FileUIPart, UIMessage } from "ai";
-import { ChevronLeft, ChevronRight, Paperclip, X } from "lucide-solid";
+import { ChevronLeft, ChevronRight, Paperclip, X } from "@lucide/solid";
 
 export type MessageProps = JSX.HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];

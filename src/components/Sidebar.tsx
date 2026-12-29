@@ -24,7 +24,7 @@ import {
   Folders,
   Gamepad2,
   BookOpen,
-} from "lucide-solid";
+} from "@lucide/solid";
 import { cn } from "@/lib/utils";
 import StudioIcon from "@/components/StudioIcon";
 import { useI18n } from "@/lib/i18n";

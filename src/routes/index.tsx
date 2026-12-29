@@ -1,9 +1,9 @@
 import { Component, lazy } from "solid-js";
 import ChatHomePage from "@/components/ChatHomePage";
-import SettingsPage from "./settings";
-import WorkflowPage from "./workflow";
-import ModelsPage from "./models";
-import ChatPage from "./chat";
+const SettingsPage = lazy(() => import("./settings"));
+const WorkflowPage = lazy(() => import("./workflow"));
+const ModelsPage = lazy(() => import("./models"));
+const ChatPage = lazy(() => import("./chat"));
 const Library = lazy(() => import("@/components/MediaLibrary"));
 
 // 路由配置接口

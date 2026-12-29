@@ -1,6 +1,6 @@
 import { Component } from "solid-js";
 import { Handle, NodeComponentProps } from "@/lib/flow";
-import { Clock } from "lucide-solid";
+import { Clock } from "@lucide/solid";
 
 export const DelayNode: Component<NodeComponentProps> = (props) => {
   return (

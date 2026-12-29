@@ -36,7 +36,7 @@
     "cmdk-solid": "2.0.0-rc.0",
     "embla-carousel": "8.6.0",
     "jszip": "^3.10.2",
-    "lucide-solid": "^1.96.0",
+    "@lucide/solid": "^1.96.0",
     "marked": "^18.4.4",
     "nanoid": "^6.0.2",
     "solid-js": "^2.0.6",

@@ -2,7 +2,7 @@ import { createEffect, createSignal, createMemo, For, Show } from "solid-js";
 import { imageReferences } from "@/lib/reference-assets";
 import VideoReferences from "./VideoReferences";
 import { useNavigate } from "@solidjs/router";
-import { AudioLines, Film, RefreshCw } from "lucide-solid";
+import { AudioLines, Film, RefreshCw } from "@lucide/solid";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";

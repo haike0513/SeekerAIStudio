@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { CheckCircle2, AlertCircle, Info, X } from "lucide-solid";
+import { CheckCircle2, AlertCircle, Info, X } from "@lucide/solid";
 import { toastStore } from "@/lib/toast";
 
 export function StudioToaster() {

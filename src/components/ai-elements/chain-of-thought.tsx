@@ -17,7 +17,7 @@ import {
   Brain,
   ChevronDown,
   Dot,
-} from "lucide-solid";
+} from "@lucide/solid";
 
 type ChainOfThoughtContextValue = {
   isOpen: Accessor<boolean>;

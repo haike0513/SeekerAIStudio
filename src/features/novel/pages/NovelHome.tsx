@@ -31,7 +31,7 @@ import {
   Calendar,
   FileText,
   Sparkles,
-} from "lucide-solid";
+} from "@lucide/solid";
 import {
   createProject,
   deleteProject,

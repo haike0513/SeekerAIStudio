@@ -13,7 +13,7 @@ import {
   Plus,
   ArrowRight,
   Download,
-} from "lucide-solid";
+} from "@lucide/solid";
 import { generateText } from "ai";
 import { getLanguageModel } from "@/lib/ai";
 import { modelStore } from "@/lib/store";

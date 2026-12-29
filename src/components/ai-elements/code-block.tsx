@@ -11,7 +11,7 @@ import { splitProps } from "@/lib/solid-compat";
 import { type Component, createContext, useContext, createSignal, Show, For } from "solid-js";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Check, Copy } from "lucide-solid";
+import { Check, Copy } from "@lucide/solid";
 
 type CodeBlockContextType = {
   code: string;

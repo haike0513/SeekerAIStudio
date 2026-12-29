@@ -19,7 +19,7 @@ import {
   Code2,
   BookOpen,
   Image as ImageIcon,
-} from "lucide-solid";
+} from "@lucide/solid";
 
 export interface WorkflowMetadata {
   id: string;

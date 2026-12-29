@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { ZoomIn, ZoomOut } from "lucide-solid";
+import { ZoomIn, ZoomOut } from "@lucide/solid";
 import { useI18n } from "@/lib/i18n";
 import {
   lanes,

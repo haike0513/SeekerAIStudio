@@ -19,7 +19,7 @@ import {
     HardDrive,
     AlertCircle,
     Loader2,
-} from "lucide-solid";
+} from "@lucide/solid";
 import { useOllama, formatModelSize, parseModelName, type OllamaModel } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 

@@ -17,7 +17,7 @@ import {
   Moon,
   Plus,
   Sparkles,
-} from "lucide-solid";
+} from "@lucide/solid";
 import { useTheme } from "@/lib/theme";
 import { useSessions } from "@/lib/solidjs/use-sessions";
 

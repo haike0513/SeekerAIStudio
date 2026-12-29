@@ -20,7 +20,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import { ChevronsUpDown } from "lucide-solid";
+import { ChevronsUpDown } from "@lucide/solid";
 import { Shimmer } from "./shimmer";
 
 type PlanContextValue = {

@@ -5,7 +5,7 @@ import {
   toolStore,
 } from "@/lib/tools";
 import { listOutputs, type ComfyAsset } from "@/lib/comfy-assets";
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-solid";
+import { ArrowDown, ArrowUp, Trash2 } from "@lucide/solid";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { galleryStore } from "@/lib/store/gallery-store";

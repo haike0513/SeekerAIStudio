@@ -1,6 +1,6 @@
 import { Component } from "solid-js";
 import { Handle, NodeComponentProps } from "@/lib/flow";
-import { Keyboard } from "lucide-solid";
+import { Keyboard } from "@lucide/solid";
 
 export const InputNode: Component<NodeComponentProps> = (props) => {
   return (

@@ -12,7 +12,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import { ChevronDown, Search } from "lucide-solid";
+import { ChevronDown, Search } from "@lucide/solid";
 
 export type TaskItemFileProps = JSX.HTMLAttributes<HTMLDivElement>;
 

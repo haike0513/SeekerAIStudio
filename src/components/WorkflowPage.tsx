@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { Plus, Trash2, Edit2, Play, Save } from "lucide-solid";
+import { Plus, Trash2, Edit2, Play, Save } from "@lucide/solid";
 
 interface Workflow {
   id: string;

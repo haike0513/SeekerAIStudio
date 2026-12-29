@@ -14,7 +14,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { Bookmark } from "lucide-solid";
+import { Bookmark } from "@lucide/solid";
 
 export type CheckpointProps = JSX.HTMLAttributes<HTMLDivElement>;
 

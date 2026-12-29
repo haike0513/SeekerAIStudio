@@ -13,7 +13,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import { ChevronDown, Paperclip } from "lucide-solid";
+import { ChevronDown, Paperclip } from "@lucide/solid";
 
 export type QueueMessagePart = {
   type: string;

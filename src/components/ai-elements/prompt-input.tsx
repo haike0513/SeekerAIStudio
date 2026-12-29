@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { ChatStatus, FileUIPart } from "ai";
-import { CornerDownLeft, Loader2, Square, X, Paperclip } from "lucide-solid";
+import { CornerDownLeft, Loader2, Square, X, Paperclip } from "@lucide/solid";
 import { nanoid } from "nanoid";
 
 // ============================================================================
